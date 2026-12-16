@@ -9,6 +9,7 @@ se lanza IAError y la web ofrece rellenar los datos a mano.
 """
 import json
 import os
+import re
 from typing import Literal, Optional
 
 from google import genai
@@ -97,7 +98,8 @@ class ParteExtraido(BaseModel):
 PROMPT_PARTE = """Eres un asistente del taller de una base logística de ayuda humanitaria.
 Un mecánico ha escrito un parte a su manera. Conviértelo en un parte ordenado y
 responde SOLO con JSON con estas claves:
-- "matricula": matrícula del vehículo tal como aparece (formato BL-000) o null
+- "matricula": matrícula completa del vehículo tal como aparece (formato BL-000, con tres
+  cifras) o null. Si solo aparece una parte ("la 40"), NO la completes: pon null y añade una duda
 - "sistema": uno de {sistemas} o null
 - "sintoma": qué le pasa al vehículo, en una frase corta y neutra, o null
 - "accion": qué ha hecho el mecánico, en una frase corta, o null si no ha hecho nada
@@ -126,4 +128,8 @@ def extraer_parte(texto: str) -> ParteExtraido:
         raise IAError("La IA ha devuelto una respuesta no válida") from exc
     if parte.matricula:
         parte.matricula = parte.matricula.strip().upper().replace(" ", "-")
+        # La IA no puede inventar una matrícula: sus 3 cifras tienen que estar en el texto.
+        if not (re.fullmatch(r"BL-\d{3}", parte.matricula) and parte.matricula[-3:] in texto):
+            parte.dudas.append(f"La matrícula «{parte.matricula}» no aparece completa en el texto")
+            parte.matricula = None
     return parte
