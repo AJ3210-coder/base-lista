@@ -74,5 +74,3 @@ def test_alertas_tiene_la_forma_del_contrato(client):
     for a in cuerpo["mantenimiento"]:
         assert set(a) == {"vehiculo_id", "matricula", "regla", "mensaje", "sistema"}
         assert a["regla"] in {"averia_repetida", "inmovilizado"}
-    # los dos ejemplos del contrato, uno de cada regla, para que Alejandro pueda dibujar ambos
-    assert {a["regla"] for a in cuerpo["mantenimiento"]} == {"averia_repetida", "inmovilizado"}

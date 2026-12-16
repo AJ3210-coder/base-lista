@@ -45,7 +45,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 ![Pantalla de inicio](docs/capturas/inicio.png)
 
 1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo. Al bajar, un palé en 3D gira, las tarjetas «antes / con Base Lista» se dan la vuelta y, al final, un camión 3D se carga y sale a la carretera (todo con CSS, sin librerías).
-2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, una barra con el reparto de la flota y el bloque de **alertas** de mantenimiento y de stock: al pulsar una alerta se ve ese vehículo o el inventario. Su contador también aparece en la cabecera.
+2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, una barra con el reparto de la flota y el bloque de **alertas** de mantenimiento y de stock: al pulsar una alerta se ve ese vehículo o el inventario. Su contador también aparece en la cabecera. Las alertas son reglas fijas, sin IA: material bajo mínimo o que no llega a 7 días, 2 o más partes del mismo sistema en un vehículo en 60 días, y vehículos en taller desde hace más de 7 días.
 
    ![Panel de flota](docs/capturas/flota.png)
 
@@ -53,12 +53,12 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
    <img src="docs/capturas/partes-movil.png" alt="Parte ordenado por la IA en el móvil" width="300">
 
-4. **Nueva salida:** se describe la misión → la IA la interpreta → se revisan los datos → se calcula el plan (cifras clave, un camión 3D que se llena según la carga, material necesario, lo que falta y vehículos asignados). Una barra de pasos arriba marca en qué punto está la salida → «Guardar salida» → «Confirmar salida», que descuenta el material del almacén y avisa de lo que queda bajo mínimo (de momento con datos fijos: el descuento real llega con la issue #8).
+4. **Nueva salida:** se describe la misión → la IA la interpreta → se revisan los datos → se calcula el plan (cifras clave, un camión 3D que se llena según la carga, material necesario, lo que falta y vehículos asignados). Una barra de pasos arriba marca en qué punto está la salida → «Guardar salida» → «Confirmar salida», que descuenta el material del almacén y avisa de lo que queda bajo mínimo. Si desde que se guardó el plan el stock ya no alcanza, no deja confirmar y dice qué material falta.
 
    ![Plan de carga](docs/capturas/salida-plan.png)
 
 5. **Salidas:** historial de salidas preparadas, con botón para confirmar las que aún no se han cargado.
-6. **Inventario:** stock de cada material, mínimo, días restantes estimados y botón «Reponer» (sumar al stock llega con la issue #8). Las filas bajo mínimo se resaltan.
+6. **Inventario:** stock de cada material, mínimo, días restantes estimados y botón «Reponer», que suma al stock. Los días restantes salen del consumo de las salidas confirmadas del último mes (si no ha habido consumo, no se estima). Las filas bajo mínimo se resaltan.
 
    ![Inventario](docs/capturas/inventario.png)
 

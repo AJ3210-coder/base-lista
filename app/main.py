@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import auth
+from . import alertas, auth
 from .db import get_db
 from .gemini import IAError, extraer_mision, extraer_parte
 from .models import Material, Parte, Salida, Vehiculo, ahora
@@ -155,10 +155,21 @@ def material_a_dict(m: Material) -> dict:
     }
 
 
-def material_con_dias(m: Material) -> dict:
-    # DATO FIJO (issue 3): la lógica real de días restantes llega en la issue 8.
-    # Se deja uno bajo para el material en mínimos, así la web puede dibujar el aviso.
-    return {**material_a_dict(m), "dias_restantes": 4 if m.stock < m.stock_minimo else 12}
+def consumo_30_dias(db: Session) -> dict[str, int]:
+    """Lo cargado por material en las salidas confirmadas de los últimos 30 días."""
+    desde = ahora() - timedelta(days=alertas.DIAS_CONSUMO)
+    consumo: dict[str, int] = {}
+    # shortcut: se usa la fecha de creación (no hay columna de fecha de confirmación y añadirla
+    # exige migrar PostgreSQL) y se filtra en Python; si hay miles de salidas, filtrar en SQL.
+    for s in db.query(Salida).filter(Salida.confirmada.is_(True)).all():
+        if _como_utc(s.creada_en) >= desde:
+            for linea in s.plan.get("lineas", []):
+                consumo[linea["codigo"]] = consumo.get(linea["codigo"], 0) + linea["a_cargar"]
+    return consumo
+
+
+def material_con_dias(m: Material, consumo: dict[str, int]) -> dict:
+    return {**material_a_dict(m), "dias_restantes": alertas.dias_restantes(m.stock, consumo.get(m.codigo, 0))}
 
 
 def _plan(datos: DatosMision, db: Session) -> dict:
@@ -210,7 +221,8 @@ def cambiar_estado(vehiculo_id: int, cambio: CambioEstado, db: Session = Depends
 
 @app.get("/api/materiales")
 def listar_materiales(db: Session = Depends(get_db)):
-    return [material_con_dias(m) for m in db.query(Material).order_by(Material.nombre).all()]
+    consumo = consumo_30_dias(db)
+    return [material_con_dias(m, consumo) for m in db.query(Material).order_by(Material.nombre).all()]
 
 
 @app.post("/api/materiales/{material_id}/entrada")
@@ -218,8 +230,9 @@ def reponer_material(material_id: int, entrada: EntradaMaterial, db: Session = D
     m = db.get(Material, material_id)
     if m is None:
         raise HTTPException(404, "Material no encontrado")
-    # DATO FIJO (issue 3): todavía no se suma al stock; eso llega en la issue 8.
-    return material_con_dias(m)
+    m.stock += entrada.cantidad
+    db.commit()
+    return material_con_dias(m, consumo_30_dias(db))
 
 
 # ---------- Problema 4: preparar una salida ----------
@@ -260,30 +273,46 @@ def listar_salidas(db: Session = Depends(get_db)):
 
 @app.post("/api/salidas/{salida_id}/confirmar")
 def confirmar_salida(salida_id: int, db: Session = Depends(get_db)):
-    if db.get(Salida, salida_id) is None:
+    s = db.get(Salida, salida_id)
+    if s is None:
         raise HTTPException(404, "Salida no encontrada")
-    # DATO FIJO (issue 3): todavía no descuenta stock ni da los 409; eso llega en la issue 8.
+    if s.confirmada:
+        raise HTTPException(409, f"La salida n.º {salida_id} ya estaba confirmada")
+    materiales = {m.codigo: m for m in db.query(Material).all()}
+    cargas = [(materiales.get(l["codigo"]), l) for l in s.plan.get("lineas", []) if l["a_cargar"] > 0]
+    # Se vuelve a mirar el stock actual: desde que se guardó el plan pudo salir otra salida
+    for m, l in cargas:
+        if m is None or m.stock < l["a_cargar"]:
+            quedan = m.stock if m else 0
+            raise HTTPException(409, f"ya no hay bastante {l['nombre']}: quedan {quedan} {l['unidad']} "
+                                     f"y la salida necesita {l['a_cargar']}")
+    for m, l in cargas:
+        m.stock -= l["a_cargar"]
+    s.confirmada = True
+    db.commit()
     return {"salida": {"id": salida_id, "confirmada": True},
-            "materiales_bajo_minimo": ["Manta", "Kit de higiene"]}
+            "materiales_bajo_minimo": [m.nombre for m, _ in cargas if m.stock < m.stock_minimo]}
 
 
 # ---------- Problema 2: adelantarse a las averías ----------
 
 @app.get("/api/alertas")
-def alertas():
-    # DATOS FIJOS (issue 3): las reglas reales irán en app/alertas.py (issue 10).
-    return {
-        "stock": [
-            {"codigo": "manta", "nombre": "Manta", "stock": 250, "stock_minimo": 300,
-             "dias_restantes": 4},
-        ],
-        "mantenimiento": [
-            {"vehiculo_id": 12, "matricula": "BL-012", "regla": "averia_repetida",
-             "mensaje": "3 partes de frenos en los últimos 60 días", "sistema": "frenos"},
-            {"vehiculo_id": 40, "matricula": "BL-040", "regla": "inmovilizado",
-             "mensaje": "En taller desde hace 9 días", "sistema": None},
-        ],
-    }
+def ver_alertas(db: Session = Depends(get_db)):
+    hoy = ahora()
+    consumo = consumo_30_dias(db)
+    stock = []
+    for m in db.query(Material).order_by(Material.nombre).all():
+        dias = alertas.dias_restantes(m.stock, consumo.get(m.codigo, 0))
+        if alertas.hay_que_avisar_stock(m.stock, m.stock_minimo, dias):
+            stock.append({"codigo": m.codigo, "nombre": m.nombre, "stock": m.stock,
+                          "stock_minimo": m.stock_minimo, "dias_restantes": dias})
+    # shortcut: se leen todos los partes y la regla filtra los 60 días; con miles de partes, filtrar en SQL.
+    partes = [{"vehiculo_id": p.vehiculo_id, "matricula": mat, "sistema": p.sistema, "creado_en": p.creado_en}
+              for p, mat in db.query(Parte, Vehiculo.matricula).join(Vehiculo, Parte.vehiculo_id == Vehiculo.id).all()]
+    en_taller = [{"id": v.id, "matricula": v.matricula, "estado": v.estado, "actualizado_en": v.actualizado_en}
+                 for v in db.query(Vehiculo).filter(Vehiculo.estado == "taller").all()]
+    return {"stock": stock,
+            "mantenimiento": alertas.averias_repetidas(partes, hoy) + alertas.inmovilizados(en_taller, hoy)}
 
 
 # ---------- Problema 5: partes comparables (y actualizan el P1) ----------

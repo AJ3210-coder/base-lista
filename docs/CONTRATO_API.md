@@ -92,6 +92,7 @@ Cada salida lleva `"confirmada": true | false`.
   ]
 }
 ```
-Reglas (Samuel las implementa en `app/alertas.py`, con tests):
+Reglas (en `app/alertas.py`, con tests):
+- `stock`: material bajo mínimo o con `dias_restantes` de 7 o menos.
 - `averia_repetida`: 2 o más partes del mismo sistema en el mismo vehículo en 60 días.
 - `inmovilizado`: vehículo en taller desde hace más de 7 días.
