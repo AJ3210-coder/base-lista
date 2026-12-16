@@ -40,12 +40,29 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
 ## 2. El producto
 
-_[Añadir capturas: panel de flota, asistente de salida, plan con faltas.]_
+**Web publicada:** https://base-lista.onrender.com (plan gratuito: la primera visita puede tardar unos 30–60 s en arrancar).
 
-1. **Flota:** resumen por estado, filtros y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar».
-2. **Partes:** se escribe el parte → «Ordenar con IA» → se revisan los campos y el estado en que quedará el vehículo → «Guardar parte». El vehículo cambia de estado al momento. Debajo, el historial de partes filtrable por matrícula y sistema; los ordenados por la IA llevan la etiqueta «IA».
-3. **Nueva salida:** se describe la misión → la IA la interpreta → se revisan los datos → se calcula el plan → se guarda.
-4. **Salidas:** historial de salidas preparadas.
+![Pantalla de inicio](docs/capturas/inicio.png)
+
+1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo.
+2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, el bloque de **alertas** de mantenimiento y de stock; su contador también aparece en la cabecera.
+
+   ![Panel de flota](docs/capturas/flota.png)
+
+3. **Partes:** se escribe el parte → «Ordenar con IA» → los campos que ha rellenado la IA llevan la etiqueta «IA» → se revisan y se ve en qué estado quedará el vehículo → «Guardar parte». El vehículo cambia de estado al momento. Debajo, el historial filtrable por matrícula y sistema. Pensada para usarse desde el móvil del taller.
+
+   <img src="docs/capturas/partes-movil.png" alt="Parte ordenado por la IA en el móvil" width="300">
+
+4. **Nueva salida:** se describe la misión → la IA la interpreta → se revisan los datos → se calcula el plan (material necesario, lo que falta, vehículos asignados y una barra de capacidad de carga) → «Guardar salida» → «Confirmar salida», que descuenta el material del almacén y avisa de lo que queda bajo mínimo.
+
+   ![Plan de carga](docs/capturas/salida-plan.png)
+
+5. **Salidas:** historial de salidas preparadas, con botón para confirmar las que aún no se han cargado.
+6. **Inventario:** stock de cada material, mínimo, días restantes estimados y botón «Reponer». Las filas bajo mínimo se resaltan.
+
+   ![Inventario](docs/capturas/inventario.png)
+
+Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, y sin librerías externas.
 
 ## 3. Instalación
 
@@ -56,7 +73,7 @@ git clone <url-del-repo> && cd base-lista
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env    # rellenar GEMINI_API_KEY y GEMINI_MODEL
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --env-file .env   # --env-file: así lee las claves del .env
 ```
 
 Abrir http://localhost:8000. La primera vez se cargan solos los datos de prueba (inventados).
@@ -69,8 +86,11 @@ Sin clave de Gemini la app funciona igual, pero el paso «Interpretar con IA» p
 
 **Tests:** `python -m pytest`
 
-**Despliegue:** Render → New → Blueprint → este repositorio (usa `render.yaml`). Después, escribir
-`GEMINI_API_KEY` y `GEMINI_MODEL` en el panel de Render.
+**Despliegue en Render** (servicio web + PostgreSQL gratis, descritos en `render.yaml`):
+1. Render → **New → Blueprint** → elegir este repositorio, rama `main`.
+2. Render crea la web `base-lista` y la base de datos `base-lista-db`; `DATABASE_URL` se rellena sola.
+3. En el servicio `base-lista` → **Environment**: escribir `GEMINI_API_KEY` y `GEMINI_MODEL` (nunca en el código).
+4. Con **Auto-Deploy** activado, cada PR que se une a `main` se publica solo.
 
 ## 4. Cómo está hecho
 

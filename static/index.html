@@ -3,38 +3,286 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Base Lista: qué vehículos están listos, partes de taller ordenados y salidas de ayuda humanitaria preparadas en minutos.">
+  <meta name="theme-color" content="#2f3b24">
   <title>Base Lista</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="inicio.css">
 </head>
 <body>
+  <!-- Símbolos SVG reutilizables (iconos y logotipo) -->
+  <svg width="0" height="0" class="oculto-svg" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 32 32"><path d="M16 2 29 9v14L16 30 3 23V9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 16.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-flota" viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="17.5" r="2" fill="currentColor"/><circle cx="16.5" cy="17.5" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-partes" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.3-.4-.4-2.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-salida" viewBox="0 0 24 24"><path d="M12 3c3.3 0 6 2.6 6 6 0 4.4-6 11-6 11S6 13.4 6 9c0-3.4 2.7-6 6-6z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="i-historial" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-caja" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 7.5 12 12l9-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></symbol>
+  </svg>
+
   <header class="cabecera">
+    <div class="progreso-scroll" aria-hidden="true"></div>
     <div class="marca">
-      <span class="marca-icono" aria-hidden="true">▲</span>
+      <svg class="marca-icono" aria-hidden="true"><use href="#i-logo"/></svg>
       <div>
         <strong>Base Lista</strong>
-        <small>Control de flota y salidas de ayuda</small>
+        <small>Logística de ayuda humanitaria</small>
       </div>
     </div>
-    <nav class="pestanas" role="tablist">
-      <button class="pestana activa" data-vista="flota" role="tab">Flota</button>
-      <button class="pestana" data-vista="partes" role="tab">Partes</button>
-      <button class="pestana" data-vista="salida" role="tab">Nueva salida</button>
-      <button class="pestana" data-vista="historial" role="tab">Salidas</button>
+    <!-- Navegación entre vistas: es navegación, no un widget de pestañas, por eso usa aria-current -->
+    <button type="button" id="contador-alertas" class="contador-alertas oculto" data-ir="flota"></button>
+    <nav class="pestanas" aria-label="Secciones">
+      <button type="button" class="pestana activa" data-vista="inicio" aria-current="page"><svg aria-hidden="true"><use href="#i-inicio"/></svg>Inicio</button>
+      <button type="button" class="pestana" data-vista="flota"><svg aria-hidden="true"><use href="#i-flota"/></svg>Flota</button>
+      <button type="button" class="pestana" data-vista="partes"><svg aria-hidden="true"><use href="#i-partes"/></svg>Partes</button>
+      <button type="button" class="pestana" data-vista="salida"><svg aria-hidden="true"><use href="#i-salida"/></svg>Nueva salida</button>
+      <button type="button" class="pestana" data-vista="historial"><svg aria-hidden="true"><use href="#i-historial"/></svg>Salidas</button>
+      <button type="button" class="pestana" data-vista="inventario"><svg aria-hidden="true"><use href="#i-caja"/></svg>Inventario</button>
     </nav>
   </header>
 
   <main>
-    <!-- ========== PROBLEMA 1: FLOTA ========== -->
-    <section id="vista-flota" class="vista activa">
-      <h1>¿Con qué vehículos contamos ahora?</h1>
-      <div class="resumen" id="resumen">
-        <div class="tarjeta disponible"><span id="n-disponible">–</span><small>Disponibles</small></div>
-        <div class="tarjeta limitado"><span id="n-limitado">–</span><small>Limitados</small></div>
-        <div class="tarjeta taller"><span id="n-taller">–</span><small>En taller</small></div>
-        <div class="tarjeta dudoso"><span id="n-dudosos">–</span><small>Sin actualizar +3 días</small></div>
+    <!-- ========== INICIO ========== -->
+    <section id="vista-inicio" class="vista activa">
+
+      <!-- Portada: nombre, frase de valor y un palé de cajas en 3D que gira al bajar -->
+      <div class="portada">
+        <svg class="portada-topo" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M-20 320C120 260 200 330 330 280s230-90 330-40 160 30 180 20"/>
+            <path d="M-20 280C110 220 210 290 330 240s220-90 320-45 170 25 190 15"/>
+            <path d="M-20 240C100 180 220 250 330 200s210-90 310-50 180 20 200 10"/>
+            <path d="M60 120c60-40 150-30 190 10s-20 90-90 90-160-60-100-100z"/>
+            <path d="M95 128c40-25 100-20 125 8s-15 60-62 60-105-40-63-68z"/>
+            <path d="M560 90c70-30 150 0 160 50s-70 70-130 50-100-75-30-100z"/>
+            <path d="M590 105c45-18 95 2 102 33s-45 45-84 32-63-48-18-65z"/>
+          </g>
+        </svg>
+        <div class="portada-texto">
+          <h1>Base Lista</h1>
+          <p class="valor">Sabe qué vehículos están listos, ordena los partes del taller y prepara una salida de ayuda en minutos.</p>
+          <div class="portada-acciones">
+            <button type="button" class="primario grande" data-ir="flota">Ver la flota</button>
+            <button type="button" class="secundario grande" data-ir="salida">Preparar una salida</button>
+          </div>
+        </div>
+
+        <div class="escena" aria-hidden="true">
+          <svg class="radar" viewBox="0 0 200 200">
+            <g fill="none" stroke="currentColor" stroke-width="1.2">
+              <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="36"/>
+              <path d="M100 0v200M0 100h200"/>
+            </g>
+            <path d="M100 100 100 4A96 96 0 0 1 183 52z" fill="currentColor" opacity=".16"/>
+          </svg>
+          <!-- Cada caja es un cubo de verdad: 6 caras colocadas en 3D con CSS -->
+          <div class="pale">
+            <div class="caja caja-agua"><i class="cara frente">Agua</i><i class="cara atras"></i><i class="cara izq">Agua</i><i class="cara der"></i><i class="cara arriba"></i><i class="cara abajo"></i></div>
+            <div class="caja caja-mantas"><i class="cara frente">Mantas</i><i class="cara atras"></i><i class="cara izq"></i><i class="cara der">Mantas</i><i class="cara arriba"></i><i class="cara abajo"></i></div>
+            <div class="caja caja-botiquin"><i class="cara frente">Botiquín</i><i class="cara atras"></i><i class="cara izq"></i><i class="cara der">Botiquín</i><i class="cara arriba"></i><i class="cara abajo"></i></div>
+            <div class="tarima"></div>
+          </div>
+        </div>
+        <p class="desliza" aria-hidden="true">Desliza para pasar revista</p>
       </div>
 
+      <!-- Cifras en vivo, sacadas de /api/resumen -->
+      <div class="cifras" aria-live="polite">
+        <div class="cifra"><span id="c-lista">—</span><small>de la flota, lista para salir</small></div>
+        <div class="cifra"><span id="c-disponibles">—</span><small>vehículos disponibles</small></div>
+        <div class="cifra"><span id="c-taller">—</span><small>en el taller</small></div>
+        <div class="cifra"><span id="c-total">—</span><small>vehículos en la base</small></div>
+      </div>
+      <p id="aviso-cifras" class="ayuda oculto">No se han podido cargar las cifras en vivo. El resto de la web funciona igual.</p>
+
+      <!-- El problema: cada tarjeta se da la vuelta de «Antes» a «Con Base Lista» al bajar -->
+      <section class="bloque" aria-labelledby="t-problema">
+        <h2 id="t-problema" class="titulo-bloque">Antes, preparar una salida era un juego de adivinanzas</h2>
+        <p class="entradilla">Tres problemas reales de una base logística, y lo que cambia con Base Lista. Baja despacio: las tarjetas se dan la vuelta.</p>
+        <div class="giros">
+          <article class="giro">
+            <div class="giro-interior">
+              <div class="giro-cara antes">
+                <span class="giro-etiqueta">Antes</span>
+                <h3>Partes que nadie entiende</h3>
+                <p class="cita">«La BL-012 hace un ruidito raro»</p>
+                <p>¿Qué ruidito? ¿Sale o no sale? Cada mecánico escribe a su manera y no hay forma de comparar.</p>
+              </div>
+              <div class="giro-cara despues">
+                <span class="giro-etiqueta">Con Base Lista</span>
+                <h3>Partes comparables</h3>
+                <p class="cita">BL-012 · Frenos · Gravedad alta</p>
+                <p>La IA ordena el texto en un formato fijo. Todos los partes se pueden filtrar y comparar.</p>
+              </div>
+            </div>
+          </article>
+          <article class="giro">
+            <div class="giro-interior">
+              <div class="giro-cara antes">
+                <span class="giro-etiqueta">Antes</span>
+                <h3>¿Qué camiones tenemos?</h3>
+                <p class="cita">«Llama al taller y pregunta»</p>
+                <p>Una hoja de cálculo de la semana pasada y tres llamadas para saber con qué se puede contar.</p>
+              </div>
+              <div class="giro-cara despues">
+                <span class="giro-etiqueta">Con Base Lista</span>
+                <h3>La flota, al momento</h3>
+                <p class="cita">89 disponibles · 19 en taller</p>
+                <p>Cada parte actualiza el estado del vehículo, con la hora y quién lo cambió.</p>
+              </div>
+            </div>
+          </article>
+          <article class="giro">
+            <div class="giro-interior">
+              <div class="giro-cara antes">
+                <span class="giro-etiqueta">Antes</span>
+                <h3>Cuentas en una servilleta</h3>
+                <p class="cita">«¿Cuánta agua para 300 personas?»</p>
+                <p>Calculadora del móvil, el almacén a ojo y la esperanza de que quepa todo en el camión.</p>
+              </div>
+              <div class="giro-cara despues">
+                <span class="giro-etiqueta">Con Base Lista</span>
+                <h3>Plan de carga en minutos</h3>
+                <p class="cita">13.500 l de agua · 2 camiones</p>
+                <p>Material necesario, lo que falta en rojo y los vehículos disponibles que lo pueden llevar.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="cinta" aria-hidden="true"></div>
+
+      <!-- Cómo funciona: cada capítulo tiene su maqueta, que se va animando mientras lees -->
+      <section class="bloque" aria-labelledby="t-como">
+        <h2 id="t-como" class="titulo-bloque">Del parte a la carretera en tres pasos</h2>
+        <ol class="historia">
+          <li class="capitulo">
+            <div class="capitulo-texto">
+              <span class="paso-num">01</span>
+              <h3>El taller escribe el parte, como le sale</h3>
+              <p>Desde el móvil y sin formularios eternos. La IA lee el texto y lo convierte en un parte ordenado: matrícula, sistema, síntoma y gravedad. El mecánico lo revisa y lo firma.</p>
+            </div>
+            <div class="capitulo-escena" aria-hidden="true">
+              <div class="maqueta">
+                <p class="nota-mecanico">la bl-012 frena fatal, pastillas gastadas, no la saquéis</p>
+                <p class="flecha-ia"><span>IA</span> ordena el texto</p>
+                <dl class="parte-ordenado">
+                  <div><dt>Matrícula</dt><dd>BL-012</dd></div>
+                  <div><dt>Sistema</dt><dd>Frenos</dd></div>
+                  <div><dt>Gravedad</dt><dd class="grave">Alta</dd></div>
+                </dl>
+              </div>
+            </div>
+          </li>
+          <li class="capitulo">
+            <div class="capitulo-texto">
+              <span class="paso-num">02</span>
+              <h3>La flota se actualiza sola</h3>
+              <p>Una regla fija, no la IA, decide el estado: gravedad alta, al taller; media, con limitaciones. El panel de flota lo refleja en ese mismo instante, para todo el mundo.</p>
+            </div>
+            <div class="capitulo-escena" aria-hidden="true">
+              <div class="maqueta">
+                <div class="fila-vehiculo">
+                  <strong>BL-012</strong><span>Camión ligero</span>
+                  <span class="cambio-estado"><span class="estado disponible chip-antes">Disponible</span><span class="estado taller chip-despues">En taller</span></span>
+                </div>
+                <p class="regla">Regla: gravedad <b>alta</b> → <b>En taller</b></p>
+                <div class="mini-cifras"><span><b>88</b> disponibles</span><span><b>20</b> en taller</span></div>
+              </div>
+            </div>
+          </li>
+          <li class="capitulo">
+            <div class="capitulo-texto">
+              <span class="paso-num">03</span>
+              <h3>La salida se prepara en minutos</h3>
+              <p>Describes la misión con tus palabras. La web calcula el material, marca lo que falta y elige los vehículos disponibles que pueden llevarlo. Al confirmar, descuenta el stock.</p>
+            </div>
+            <div class="capitulo-escena" aria-hidden="true">
+              <div class="maqueta">
+                <p class="mision">300 personas · 3 días · Inundación</p>
+                <div class="mini-capacidad"><div class="mini-relleno"></div></div>
+                <p class="ayuda">14.877 kg de 24.000 kg de capacidad</p>
+                <ul class="chips"><li>BL-106 · Camión pesado</li><li>BL-109 · Camión pesado</li></ul>
+                <p class="plan-ok">Plan completo</p>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="principio" aria-labelledby="t-principio">
+        <div>
+          <h2 id="t-principio" class="titulo-bloque">La IA interpreta, las reglas deciden</h2>
+          <p>La IA solo lee texto libre: la letra del mecánico y la descripción de la misión. Que no es poco. Los estados, el stock y los cálculos los deciden reglas fijas, con tests, que se pueden explicar. Si la IA falla, la web avisa y se sigue a mano.</p>
+        </div>
+        <div class="sello" aria-hidden="true">Aprobado<small>por reglas, no por intuición</small></div>
+      </section>
+
+      <section class="bloque" aria-labelledby="t-para-quien">
+        <h2 id="t-para-quien" class="titulo-bloque">Tres puestos, una misma información</h2>
+        <div class="rejilla-3">
+          <article class="caja-3d"><div class="inclinable">
+            <svg class="icono-grande" aria-hidden="true"><use href="#i-mapa"/></svg>
+            <h3>Jefatura</h3>
+            <p>Ve de un vistazo con qué vehículos puede contar y decide la salida con datos, no con llamadas al taller.</p>
+          </div></article>
+          <article class="caja-3d"><div class="inclinable">
+            <svg class="icono-grande" aria-hidden="true"><use href="#i-partes"/></svg>
+            <h3>Taller</h3>
+            <p>Escribe el parte como le sale, incluso desde el móvil. La web lo ordena y el vehículo cambia de estado solo.</p>
+          </div></article>
+          <article class="caja-3d"><div class="inclinable">
+            <svg class="icono-grande" aria-hidden="true"><use href="#i-caja"/></svg>
+            <h3>Almacén</h3>
+            <p>Sabe qué material se está acabando antes de que falte, y cuánto hay que cargar en cada salida.</p>
+          </div></article>
+        </div>
+      </section>
+
+      <!-- Final: el camión cruza la pantalla al bajar -->
+      <div class="final">
+        <div class="carretera" aria-hidden="true">
+          <svg class="camion" viewBox="0 0 320 170">
+            <rect x="10" y="40" width="190" height="100" rx="6" fill="#4b5b37"/>
+            <path d="M200 70h58l38 34v36H200z" fill="#3d4d2c"/>
+            <path d="M212 80h40l26 24h-66z" fill="#c9d6c0" opacity=".85"/>
+            <rect x="24" y="54" width="52" height="40" rx="2" fill="#c8b07a"/>
+            <rect x="82" y="54" width="52" height="40" rx="2" fill="#d6c08a"/>
+            <rect x="140" y="54" width="46" height="40" rx="2" fill="#c8b07a"/>
+            <g stroke="#7a6a43" stroke-width="2"><path d="M24 74h52M82 74h52M140 74h46"/></g>
+            <text x="108" y="122" text-anchor="middle" class="placa">BL-001</text>
+            <circle cx="62" cy="142" r="18" fill="#1e2318"/><circle cx="62" cy="142" r="7" fill="#8c8f80"/>
+            <circle cx="250" cy="142" r="18" fill="#1e2318"/><circle cx="250" cy="142" r="7" fill="#8c8f80"/>
+          </svg>
+        </div>
+        <h2 class="titulo-bloque">¿Listos para salir?</h2>
+        <button type="button" class="primario grande" data-ir="flota">Pasar revista a la flota</button>
+      </div>
+      <p class="pie">Datos inventados para la demo · Matrículas ficticias BL-000 · Hackathon Tecnara 2026</p>
+    </section>
+
+    <!-- ========== PROBLEMA 1: FLOTA ========== -->
+    <section id="vista-flota" class="vista">
+      <h1>¿Con qué vehículos contamos ahora?</h1>
+      <div class="resumen" id="resumen">
+        <button type="button" class="tarjeta disponible" data-filtro="disponible" aria-pressed="false"><span id="n-disponible">–</span><small>Disponibles</small></button>
+        <button type="button" class="tarjeta limitado" data-filtro="limitado" aria-pressed="false"><span id="n-limitado">–</span><small>Limitados</small></button>
+        <button type="button" class="tarjeta taller" data-filtro="taller" aria-pressed="false"><span id="n-taller">–</span><small>En taller</small></button>
+        <button type="button" class="tarjeta dudoso" data-filtro="dudoso" aria-pressed="false"><span id="n-dudosos">–</span><small>Sin actualizar +3 días</small></button>
+      </div>
+      <p class="ayuda ayuda-tarjetas">Pulsa una tarjeta para ver solo esos vehículos.</p>
+
+      <!-- Alertas de mantenimiento y stock (GET /api/alertas) -->
+      <section id="bloque-alertas" class="alertas" aria-labelledby="t-alertas">
+        <h2 id="t-alertas">Alertas</h2>
+        <div id="lista-alertas"><p class="ayuda">Revisando si algo necesita atención…</p></div>
+      </section>
+
       <div class="filtros">
+        <label>Buscar matrícula<input id="buscar-matricula" type="search" maxlength="20" placeholder="BL-087" autocapitalize="characters"></label>
         <label>Estado
           <select id="filtro-estado">
             <option value="">Todos</option>
@@ -59,7 +307,7 @@
           <thead>
             <tr><th>Matrícula</th><th>Tipo</th><th>Carga</th><th>Estado</th><th>Nota</th><th>Actualizado</th><th></th></tr>
           </thead>
-          <tbody id="tabla-vehiculos"></tbody>
+          <tbody id="tabla-vehiculos"><tr><td colspan="7" class="vacio">Pasando lista a los vehículos…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -72,8 +320,8 @@
         <h2><span class="num">1</span> Escribe el parte como te salga</h2>
         <textarea id="texto-parte" rows="3" maxlength="1500"
           placeholder="Ej.: La BL-012 hace ruido al frenar, he mirado y las pastillas están gastadas, no la saquéis hasta cambiarlas."></textarea>
-        <button id="btn-interpretar-parte" class="primario">Ordenar con IA</button>
-        <p class="ayuda">La IA ordena el texto. El estado del vehículo lo fija una regla y tú lo confirmas.</p>
+        <button id="btn-interpretar-parte" type="button" class="primario">Ordenar con IA</button>
+        <p class="ayuda">La IA ordena el texto, faltas incluidas. El estado del vehículo lo fija una regla y tú lo confirmas.</p>
       </div>
 
       <div class="paso">
@@ -81,13 +329,13 @@
         <div id="aviso-parte" class="aviso oculto"></div>
         <ul id="dudas-parte" class="dudas"></ul>
         <form id="form-parte" class="rejilla">
-          <label>Matrícula<input id="p-matricula" required maxlength="20" placeholder="BL-000"></label>
+          <label>Matrícula<input id="p-matricula" required maxlength="20" placeholder="BL-000" autocapitalize="characters"></label>
           <label>Sistema<select id="p-sistema" required><option value="">Elige…</option></select></label>
           <label>Gravedad<select id="p-gravedad" required><option value="">Elige…</option></select></label>
           <label class="casilla"><input type="checkbox" id="p-resuelto"> Ya está resuelto</label>
           <label class="ancho">Síntoma<input id="p-sintoma" required minlength="3" maxlength="300"></label>
           <label class="ancho">Acción realizada<input id="p-accion" maxlength="300" placeholder="Opcional"></label>
-          <label>Firmado por<input id="p-autor" required minlength="2" maxlength="60"></label>
+          <label>Firmado por<input id="p-autor" required minlength="2" maxlength="60" autocomplete="name"></label>
           <div class="resultado-estado">
             <small>El vehículo quedará:</small>
             <span id="p-estado-resultante" class="estado">—</span>
@@ -104,7 +352,7 @@
       <div class="tabla-contenedor">
         <table>
           <thead><tr><th>Fecha</th><th>Vehículo</th><th>Sistema</th><th>Síntoma</th><th>Gravedad</th><th>Resultado</th><th>Firmado</th></tr></thead>
-          <tbody id="tabla-partes"></tbody>
+          <tbody id="tabla-partes"><tr><td colspan="7" class="vacio">Buscando los partes en el archivador…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -117,7 +365,7 @@
         <h2><span class="num">1</span> Describe la misión</h2>
         <textarea id="texto-mision" rows="3" maxlength="1000"
           placeholder="Ej.: Hay que llevar ayuda a un pueblo inundado, unas 300 personas, para 3 días."></textarea>
-        <button id="btn-interpretar" class="primario">Interpretar con IA</button>
+        <button id="btn-interpretar" type="button" class="primario">Interpretar con IA</button>
         <p class="ayuda">La IA solo lee el texto. Revisa siempre los datos antes de calcular.</p>
       </div>
 
@@ -126,8 +374,8 @@
         <div id="aviso-ia" class="aviso oculto"></div>
         <ul id="dudas-ia" class="dudas"></ul>
         <form id="form-mision" class="rejilla">
-          <label>Personas<input type="number" id="personas" min="1" max="100000" required></label>
-          <label>Días<input type="number" id="dias" min="1" max="60" required></label>
+          <label>Personas<input type="number" id="personas" min="1" max="100000" required inputmode="numeric"></label>
+          <label>Días<input type="number" id="dias" min="1" max="60" required inputmode="numeric"></label>
           <label>Tipo de emergencia
             <select id="tipo-emergencia" required>
               <option value="">Elige…</option>
@@ -151,21 +399,39 @@
           </table>
         </div>
         <p id="peso-total"></p>
+        <div class="capacidad" aria-hidden="true"><div id="barra-capacidad" class="capacidad-relleno"></div></div>
         <h3>Vehículos asignados</h3>
         <ul id="lista-vehiculos-plan" class="chips"></ul>
-        <button id="btn-guardar" class="primario">Guardar salida</button>
+        <div id="aviso-confirmar" class="aviso oculto"></div>
+        <div class="acciones-plan">
+          <button id="btn-guardar" type="button" class="primario">Guardar salida</button>
+          <button id="btn-confirmar" type="button" class="primario oculto">Confirmar salida (descontar stock)</button>
+        </div>
       </div>
     </section>
 
     <!-- ========== HISTORIAL ========== -->
     <section id="vista-historial" class="vista">
       <h1>Salidas preparadas</h1>
+      <div id="aviso-salidas" class="aviso oculto"></div>
       <div class="tabla-contenedor">
         <table>
-          <thead><tr><th>Fecha</th><th>Misión</th><th>Personas</th><th>Días</th><th>Plan</th></tr></thead>
-          <tbody id="tabla-salidas"></tbody>
+          <thead><tr><th>Fecha</th><th>Misión</th><th>Personas</th><th>Días</th><th>Plan</th><th>Carga</th></tr></thead>
+          <tbody id="tabla-salidas"><tr><td colspan="6" class="vacio">Revisando el cuaderno de salidas…</td></tr></tbody>
         </table>
       </div>
+    </section>
+
+    <!-- ========== PROBLEMA 3: INVENTARIO ========== -->
+    <section id="vista-inventario" class="vista">
+      <h1>¿Qué material se está acabando?</h1>
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>Material</th><th>Stock</th><th>Mínimo</th><th>Días restantes</th><th></th></tr></thead>
+          <tbody id="tabla-materiales"><tr><td colspan="5" class="vacio">Contando cajas en el almacén…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="ayuda">«Días restantes» se calcula con lo que han consumido las salidas confirmadas de los últimos 30 días.</p>
     </section>
   </main>
 
@@ -181,10 +447,23 @@
         </select>
       </label>
       <label>Nota<input id="dlg-nota" maxlength="300" placeholder="Opcional"></label>
-      <label>¿Quién lo actualiza?<input id="dlg-quien" required minlength="2" maxlength="60"></label>
+      <label>¿Quién lo actualiza?<input id="dlg-quien" required minlength="2" maxlength="60" autocomplete="name"></label>
       <div class="acciones">
         <button type="button" id="dlg-cancelar">Cancelar</button>
         <button type="submit" class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo para reponer material -->
+  <dialog id="dialogo-reponer">
+    <form id="form-reponer" method="dialog">
+      <h2>Reponer <span id="rep-nombre"></span></h2>
+      <label>Cantidad que entra (<span id="rep-unidad"></span>)<input type="number" id="rep-cantidad" min="1" step="1" required inputmode="numeric"></label>
+      <label>¿Quién lo repone?<input id="rep-autor" required minlength="2" maxlength="60" autocomplete="name"></label>
+      <div class="acciones">
+        <button type="button" id="rep-cancelar">Cancelar</button>
+        <button type="submit" class="primario">Reponer</button>
       </div>
     </form>
   </dialog>

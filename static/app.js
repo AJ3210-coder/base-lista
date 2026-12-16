@@ -23,20 +23,43 @@ function notificar(mensaje) {
   setTimeout(() => n.classList.remove("visible"), 2800);
 }
 
+// Nombres legibles de los campos que el servidor puede rechazar (error 422)
+const NOMBRES_CAMPO = {
+  personas: "personas", dias: "días", tipo_emergencia: "tipo de emergencia", texto: "texto",
+  matricula: "matrícula", sistema: "sistema", gravedad: "gravedad", sintoma: "síntoma",
+  autor: "firmado por", actualizado_por: "quién lo actualiza", cantidad: "cantidad", nota: "nota",
+};
+
+function mensajeDeError(status, datos) {
+  if (typeof datos.detail === "string") return datos.detail;
+  if (status === 422) {
+    // FastAPI devuelve una lista de errores: nombramos el primer campo con problemas
+    const campo = datos.detail?.[0]?.loc?.at(-1);
+    return `Revisa el campo «${NOMBRES_CAMPO[campo] ?? "del formulario"}»: el valor no es válido o falta`;
+  }
+  return `Error en el servidor (código ${status})`;
+}
+
 async function api(ruta, opciones = {}) {
-  const resp = await fetch(ruta, {
-    headers: { "Content-Type": "application/json" },
-    ...opciones,
-  });
+  let resp;
+  try {
+    resp = await fetch(ruta, { headers: { "Content-Type": "application/json" }, ...opciones });
+  } catch {
+    throw new Error("No hay conexión con el servidor. Comprueba la red y vuelve a intentarlo");
+  }
   const datos = await resp.json().catch(() => ({}));
   if (!resp.ok) {
-    const error = new Error(typeof datos.detail === "string" ? datos.detail : "Error en el servidor");
+    const error = new Error(mensajeDeError(resp.status, datos));
     error.datos = datos;
     error.status = resp.status;
     throw error;
   }
   return datos;
 }
+
+// Endpoint que el servidor aún no tiene: GET da 404 y POST da 405 (responde la web estática),
+// con estos textos genéricos; un 404 propio de la API trae otro mensaje.
+const noDisponible = (e) => ["Not Found", "Method Not Allowed"].includes(e.message);
 
 function haceCuanto(iso) {
   const horas = Math.round((Date.now() - new Date(iso)) / 36e5);
@@ -47,22 +70,82 @@ function haceCuanto(iso) {
 }
 
 // ---------- Pestañas ----------
-document.querySelectorAll(".pestana").forEach((boton) => {
-  boton.addEventListener("click", () => {
-    document.querySelectorAll(".pestana").forEach((b) => b.classList.remove("activa"));
-    document.querySelectorAll(".vista").forEach((v) => v.classList.remove("activa"));
-    boton.classList.add("activa");
-    $(`#vista-${boton.dataset.vista}`).classList.add("activa");
-    if (boton.dataset.vista === "flota") cargarFlota();
-    if (boton.dataset.vista === "historial") cargarSalidas();
-    if (boton.dataset.vista === "partes") cargarPartes();
+function mostrarVista(vista) {
+  document.querySelectorAll(".pestana").forEach((b) => {
+    const activa = b.dataset.vista === vista;
+    b.classList.toggle("activa", activa);
+    // aria-current dice a los lectores de pantalla en qué sección estás
+    if (activa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+  document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${vista}`));
+  window.scrollTo({ top: 0 });
+  if (vista === "inicio") cargarInicio();
+  if (vista === "flota") cargarFlota();
+  if (vista === "historial") cargarSalidas();
+  if (vista === "partes") cargarPartes();
+  if (vista === "inventario") cargarInventario();
+}
+
+document.querySelectorAll(".pestana").forEach((boton) => {
+  boton.addEventListener("click", () => mostrarVista(boton.dataset.vista));
 });
+// Botones de la portada que llevan a otra sección
+document.querySelectorAll("[data-ir]").forEach((boton) => {
+  boton.addEventListener("click", () => mostrarVista(boton.dataset.ir));
+});
+
+// ---------- Inicio: cifras en vivo ----------
+const pocoMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Cuenta de 0 al valor en menos de un segundo (o lo pone directamente si se pide menos movimiento)
+function contar(el, valor, sufijo = "") {
+  if (pocoMovimiento) { el.textContent = valor + sufijo; return; }
+  const inicio = performance.now();
+  const paso = (t) => {
+    const avance = Math.min(1, (t - inicio) / 900);
+    el.textContent = Math.round(valor * (1 - (1 - avance) ** 3)) + sufijo;  // frena al final
+    if (avance < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+
+// Tarjetas «Para quién»: se inclinan hacia el ratón (solo con ratón y sin preferencia de menos movimiento)
+if (!pocoMovimiento && matchMedia("(pointer: fine)").matches) {
+  document.querySelectorAll(".inclinable").forEach((tarjeta) => {
+    tarjeta.addEventListener("pointermove", (ev) => {
+      const r = tarjeta.getBoundingClientRect();
+      const x = (ev.clientX - r.left) / r.width - 0.5;   // de -0,5 a 0,5
+      const y = (ev.clientY - r.top) / r.height - 0.5;
+      tarjeta.style.setProperty("--ry", `${x * 14}deg`);
+      tarjeta.style.setProperty("--rx", `${-y * 14}deg`);
+    });
+    tarjeta.addEventListener("pointerleave", () => {
+      tarjeta.style.removeProperty("--rx");
+      tarjeta.style.removeProperty("--ry");
+    });
+  });
+}
+async function cargarInicio() {
+  try {
+    const r = await api("/api/resumen");
+    if (r.total) contar($("#c-lista"), Math.round((r.disponible / r.total) * 100), " %");
+    contar($("#c-disponibles"), r.disponible);
+    contar($("#c-taller"), r.taller);
+    contar($("#c-total"), r.total);
+    $("#aviso-cifras").classList.add("oculto");
+  } catch (e) {
+    // Sin cifras la portada sigue sirviendo: guiones y un aviso discreto.
+    $("#aviso-cifras").classList.remove("oculto");
+  }
+}
 
 // ---------- Problema 1: flota ----------
 let vehiculoEditando = null;
+let vehiculosCargados = [];  // última lista del servidor; la búsqueda filtra sobre ella sin volver a pedirla
+let soloDudosos = false;
 
 async function cargarFlota() {
+  cargarAlertas();
   try {
     const r = await api("/api/resumen");
     $("#n-disponible").textContent = r.disponible;
@@ -73,9 +156,23 @@ async function cargarFlota() {
     const params = new URLSearchParams();
     if ($("#filtro-estado").value) params.set("estado", $("#filtro-estado").value);
     if ($("#filtro-tipo").value) params.set("tipo", $("#filtro-tipo").value);
-    const vehiculos = await api(`/api/vehiculos?${params}`);
+    vehiculosCargados = await api(`/api/vehiculos?${params}`);
+    pintarVehiculos();
+  } catch (e) {
+    notificar(`No se pudo cargar la flota: ${e.message}`);
+  }
+}
 
-    $("#tabla-vehiculos").innerHTML = vehiculos.map((v) => `
+function pintarVehiculos() {
+  const buscado = $("#buscar-matricula").value.trim().toUpperCase();
+  const vehiculos = vehiculosCargados.filter((v) =>
+    v.matricula.includes(buscado) && (!soloDudosos || v.dato_dudoso));
+  // Las tarjetas marcan qué filtro está activo
+  document.querySelectorAll(".tarjeta[data-filtro]").forEach((t) => {
+    const activa = t.dataset.filtro === "dudoso" ? soloDudosos : t.dataset.filtro === $("#filtro-estado").value;
+    t.setAttribute("aria-pressed", activa);
+  });
+  $("#tabla-vehiculos").innerHTML = vehiculos.map((v) => `
       <tr>
         <td><strong>${esc(v.matricula)}</strong></td>
         <td>${TIPOS[v.tipo] ?? esc(v.tipo)}</td>
@@ -84,14 +181,50 @@ async function cargarFlota() {
         <td>${esc(v.nota_estado)}</td>
         <td>${haceCuanto(v.actualizado_en)}${v.dato_dudoso ? ' <span class="dudoso-marca" title="Dato antiguo: confírmalo">⚠ revisar</span>' : ""}</td>
         <td><button data-id="${v.id}" data-matricula="${esc(v.matricula)}" data-estado="${v.estado}">Cambiar</button></td>
-      </tr>`).join("") || '<tr><td colspan="7">No hay vehículos con ese filtro.</td></tr>';
-  } catch (e) {
-    notificar(`No se pudo cargar la flota: ${e.message}`);
-  }
+      </tr>`).join("") || '<tr><td colspan="7" class="vacio">Ningún vehículo con este filtro. Prueba con otro: los camiones no suelen esconderse.</td></tr>';
 }
 
 $("#filtro-estado").addEventListener("change", cargarFlota);
 $("#filtro-tipo").addEventListener("change", cargarFlota);
+$("#buscar-matricula").addEventListener("input", pintarVehiculos);
+
+// Pulsar una tarjeta filtra por ese estado; pulsarla otra vez quita el filtro
+document.querySelectorAll(".tarjeta[data-filtro]").forEach((t) => {
+  t.addEventListener("click", () => {
+    if (t.dataset.filtro === "dudoso") {
+      soloDudosos = !soloDudosos;
+      pintarVehiculos();
+      return;
+    }
+    const select = $("#filtro-estado");
+    select.value = select.value === t.dataset.filtro ? "" : t.dataset.filtro;
+    cargarFlota();
+  });
+});
+
+// ---------- Problema 2: alertas (mantenimiento y stock) ----------
+async function cargarAlertas() {
+  const contador = $("#contador-alertas");
+  try {
+    const a = await api("/api/alertas");
+    const mantenimiento = a.mantenimiento ?? [];
+    const stock = a.stock ?? [];
+    const total = mantenimiento.length + stock.length;
+    contador.textContent = `⚠ ${total} ${total === 1 ? "alerta" : "alertas"}`;
+    contador.classList.toggle("oculto", total === 0);
+    $("#lista-alertas").innerHTML = total === 0
+      ? '<p class="ayuda">Sin alertas. Todo en orden en la base (que no se entere nadie).</p>'
+      : '<ul class="lista-alertas">' +
+        mantenimiento.map((m) => `<li class="alerta mantenimiento"><strong>${esc(m.matricula)}</strong> · ${esc(m.mensaje)}</li>`).join("") +
+        stock.map((m) => `<li class="alerta stock"><strong>${esc(m.nombre)}</strong> · quedan ${Number(m.stock).toLocaleString("es-ES")} (mínimo ${Number(m.stock_minimo).toLocaleString("es-ES")})${m.dias_restantes == null ? "" : ` · unos ${Number(m.dias_restantes)} días`}</li>`).join("") +
+        "</ul>";
+  } catch (e) {
+    contador.classList.add("oculto");
+    $("#lista-alertas").innerHTML = `<p class="ayuda">${noDisponible(e)
+      ? "Las alertas todavía no están disponibles en el servidor."
+      : `No se pudieron cargar las alertas: ${esc(e.message)}`}</p>`;
+  }
+}
 
 $("#tabla-vehiculos").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-id]");
@@ -161,9 +294,17 @@ function pintarEstadoPrevisto() {
   el.textContent = est ? ESTADOS[est] : "—";
 }
 ["#p-gravedad", "#p-resuelto"].forEach((s) => $(s).addEventListener("change", pintarEstadoPrevisto));
+// Marca el campo que ha rellenado la IA (destello + etiqueta «IA»); la marca se quita al corregirlo.
+const CAMPOS_PARTE = ["#p-matricula", "#p-sistema", "#p-gravedad", "#p-sintoma", "#p-accion"];
+function marcarIA(sel, rellenado) { $(sel).closest("label").classList.toggle("rellenado-ia", rellenado); }
+const quitarMarcasIA = () => CAMPOS_PARTE.forEach((s) => marcarIA(s, false));
+
 // Si el mecánico corrige algo a mano, el parte deja de contar como "hecho por la IA".
 ["#p-matricula", "#p-sistema", "#p-gravedad", "#p-sintoma", "#p-accion", "#p-resuelto"]
-  .forEach((s) => $(s).addEventListener("input", () => { origenParte = "manual"; }));
+  .forEach((s) => $(s).addEventListener("input", () => {
+    origenParte = "manual";
+    if (s !== "#p-resuelto") marcarIA(s, false);
+  }));
 
 function avisoParte(tipo, texto) {
   const a = $("#aviso-parte");
@@ -176,7 +317,7 @@ $("#btn-interpretar-parte").addEventListener("click", async () => {
   if (texto.length < 5) return notificar("Escribe primero el parte");
   const boton = $("#btn-interpretar-parte");
   boton.disabled = true;
-  boton.textContent = "Ordenando…";
+  boton.textContent = "Descifrando la letra del mecánico…";
   $("#dudas-parte").innerHTML = "";
   try {
     const d = await api("/api/partes/interpretar", { method: "POST", body: JSON.stringify({ texto }) });
@@ -186,6 +327,7 @@ $("#btn-interpretar-parte").addEventListener("click", async () => {
     $("#p-sintoma").value = d.sintoma ?? "";
     $("#p-accion").value = d.accion ?? "";
     $("#p-resuelto").checked = d.resuelto === true;
+    CAMPOS_PARTE.forEach((s) => marcarIA(s, Boolean($(s).value)));
     origenParte = "ia";
     pintarEstadoPrevisto();
     const incompleto = !d.vehiculo_encontrado || !d.sistema || !d.gravedad || !d.sintoma;
@@ -195,6 +337,7 @@ $("#btn-interpretar-parte").addEventListener("click", async () => {
     $("#dudas-parte").innerHTML = (d.dudas || []).map((x) => `<li>${esc(x)}</li>`).join("");
   } catch (e) {
     avisoParte("error", `${e.message}. Puedes rellenar el parte a mano.`);
+    quitarMarcasIA();
     origenParte = "manual";
   } finally {
     boton.disabled = false;
@@ -226,6 +369,7 @@ $("#form-parte").addEventListener("submit", async (ev) => {
     $("#texto-parte").value = "";
     $("#dudas-parte").innerHTML = "";
     $("#aviso-parte").className = "aviso oculto";
+    quitarMarcasIA();
     origenParte = "manual";
     pintarEstadoPrevisto();
     cargarPartes();
@@ -249,7 +393,7 @@ async function cargarPartes() {
         <td><span class="gravedad ${p.gravedad}">${esc(p.gravedad)}</span>${p.resuelto ? " · resuelto" : ""}</td>
         <td><span class="estado ${p.estado_resultante}">${ESTADOS[p.estado_resultante]}</span></td>
         <td>${esc(p.autor)}${p.origen === "ia" ? '<span class="etiqueta-ia">IA</span>' : ""}</td>
-      </tr>`).join("") || '<tr><td colspan="7">No hay partes con ese filtro.</td></tr>';
+      </tr>`).join("") || '<tr><td colspan="7" class="vacio">Sin partes con este filtro. O la flota está impecable, o el taller está de café.</td></tr>';
   } catch (e) {
     notificar(`No se pudieron cargar los partes: ${e.message}`);
   }
@@ -272,7 +416,7 @@ $("#btn-interpretar").addEventListener("click", async () => {
   if (texto.length < 5) return notificar("Escribe primero la misión");
   const boton = $("#btn-interpretar");
   boton.disabled = true;
-  boton.textContent = "Interpretando…";
+  boton.textContent = "Leyendo la misión…";
   $("#dudas-ia").innerHTML = "";
   try {
     const d = await api("/api/salidas/interpretar", { method: "POST", body: JSON.stringify({ texto }) });
@@ -317,7 +461,7 @@ $("#form-mision").addEventListener("submit", async (ev) => {
 function pintarPlan(plan) {
   $("#paso-plan").classList.remove("oculto");
   $("#avisos-plan").innerHTML = plan.completo
-    ? '<div class="aviso ok">Plan completo: hay material y vehículos suficientes.</div>'
+    ? '<div class="aviso ok">Plan completo: hay material y vehículos suficientes. Hasta las mantas están dobladas.</div>'
     : plan.avisos.map((a) => `<div class="aviso error">${esc(a)}</div>`).join("");
 
   $("#tabla-plan").innerHTML = plan.lineas.map((l) => `
@@ -336,16 +480,64 @@ function pintarPlan(plan) {
   $("#lista-vehiculos-plan").innerHTML = t.vehiculos
     .map((v) => `<li>${esc(v.matricula)} · ${TIPOS[v.tipo] ?? esc(v.tipo)}</li>`).join("")
     || "<li>No hay vehículos disponibles</li>";
+
+  // Barra: cuánto de la capacidad asignada ocupa la carga; entera y en rojo si no alcanza
+  const lleno = t.capacidad_kg ? Math.min(1, plan.peso_total_kg / t.capacidad_kg) : 1;
+  const barra = $("#barra-capacidad");
+  barra.style.transform = `scaleX(${t.suficiente ? lleno : 1})`;
+  barra.classList.toggle("insuficiente", !t.suficiente);
+
+  // Plan nuevo: hay que guardarlo antes de poder confirmarlo
+  salidaGuardada = null;
+  $("#btn-guardar").classList.remove("oculto");
+  $("#btn-confirmar").classList.add("oculto");
+  $("#aviso-confirmar").className = "aviso oculto";
   $("#paso-plan").scrollIntoView({ behavior: "smooth" });
 }
+
+let salidaGuardada = null;  // id de la salida recién guardada, para poder confirmarla
 
 $("#btn-guardar").addEventListener("click", async () => {
   try {
     const r = await api("/api/salidas", { method: "POST", body: JSON.stringify(datosMision()) });
     notificar(`Salida n.º ${r.id} guardada`);
+    // Guardar no es cargar el camión: confirmar (y descontar stock) es un segundo paso
+    salidaGuardada = r.id;
+    $("#btn-guardar").classList.add("oculto");
+    $("#btn-confirmar").classList.remove("oculto");
   } catch (e) {
     notificar(`No se pudo guardar: ${e.message}`);
   }
+});
+
+function avisoEn(el, tipo, texto) {
+  el.className = `aviso ${tipo}`;
+  el.textContent = texto;
+}
+
+// Confirma una salida: el servidor descuenta el stock y dice qué ha quedado bajo mínimo.
+async function confirmarSalida(id, aviso) {
+  if (!confirm(`¿Confirmar la salida n.º ${id}? Se descontará del almacén el material a cargar.`)) return false;
+  try {
+    const r = await api(`/api/salidas/${id}/confirmar`, { method: "POST" });
+    const bajos = r.materiales_bajo_minimo ?? [];
+    avisoEn(aviso, bajos.length ? "atencion" : "ok", bajos.length
+      ? `Salida n.º ${id} confirmada y stock descontado. Han quedado bajo mínimo: ${bajos.join(", ")}. Conviene reponerlos.`
+      : `Salida n.º ${id} confirmada y stock descontado. Todo el material sigue por encima del mínimo.`);
+    cargarAlertas();
+    return true;
+  } catch (e) {
+    avisoEn(aviso, "error", noDisponible(e)
+      ? "Confirmar salidas todavía no está disponible en el servidor."
+      : e.status === 409
+        ? `No se puede confirmar la salida n.º ${id}: ${e.message}`
+        : `No se pudo confirmar la salida: ${e.message}`);
+    return false;
+  }
+}
+
+$("#btn-confirmar").addEventListener("click", async () => {
+  if (await confirmarSalida(salidaGuardada, $("#aviso-confirmar"))) $("#btn-confirmar").classList.add("oculto");
 });
 
 // ---------- Historial ----------
@@ -361,10 +553,70 @@ async function cargarSalidas() {
         <td>${s.personas}</td>
         <td>${s.dias}</td>
         <td>${s.completo ? '<span class="estado disponible">Completo</span>' : '<span class="estado taller">Con faltas</span>'}</td>
-      </tr>`).join("") || '<tr><td colspan="5">Todavía no hay salidas guardadas.</td></tr>';
+        <td>${s.confirmada ? '<span class="estado disponible">Cargada</span>' : `<button type="button" data-confirmar="${Number(s.id)}">Confirmar</button>`}</td>
+      </tr>`).join("") || '<tr><td colspan="6" class="vacio">Todavía no hay salidas guardadas. La base está tranquila… de momento.</td></tr>';
   } catch (e) {
     notificar(`No se pudieron cargar las salidas: ${e.message}`);
   }
 }
 
-cargarFlota();
+$("#tabla-salidas").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-confirmar]");
+  if (b && await confirmarSalida(b.dataset.confirmar, $("#aviso-salidas"))) cargarSalidas();
+});
+
+// ---------- Problema 3: inventario ----------
+let materialReponiendo = null;
+
+function textoDias(dias) {
+  if (dias == null) return '<span class="sin-datos">sin datos</span>';  // null o campo aún sin crear
+  return dias === 1 ? "1 día" : `${Number(dias)} días`;  // Number(): si llegara texto, no entra como HTML
+}
+
+async function cargarInventario() {
+  try {
+    const materiales = await api("/api/materiales");
+    $("#tabla-materiales").innerHTML = materiales.map((m) => `
+      <tr class="${m.bajo_minimo ? "bajo-minimo" : ""}">
+        <td><strong>${esc(m.nombre)}</strong></td>
+        <td>${m.stock.toLocaleString("es-ES")} ${esc(m.unidad)}${m.bajo_minimo ? ' <span class="estado taller">Bajo mínimo</span>' : ""}</td>
+        <td>${m.stock_minimo.toLocaleString("es-ES")}</td>
+        <td>${textoDias(m.dias_restantes)}</td>
+        <td><button data-id="${m.id}" data-nombre="${esc(m.nombre)}" data-unidad="${esc(m.unidad)}">Reponer</button></td>
+      </tr>`).join("") || '<tr><td colspan="5" class="vacio">No hay materiales en el inventario. Ni una triste manta.</td></tr>';
+  } catch (e) {
+    notificar(`No se pudo cargar el inventario: ${e.message}`);
+  }
+}
+
+$("#tabla-materiales").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-id]");
+  if (!b) return;
+  materialReponiendo = b.dataset.id;
+  $("#rep-nombre").textContent = b.dataset.nombre;
+  $("#rep-unidad").textContent = b.dataset.unidad;
+  $("#rep-cantidad").value = "";
+  $("#dialogo-reponer").showModal();
+});
+
+$("#rep-cancelar").addEventListener("click", () => $("#dialogo-reponer").close());
+
+$("#form-reponer").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const m = await api(`/api/materiales/${materialReponiendo}/entrada`, {
+      method: "POST",
+      body: JSON.stringify({ cantidad: Number($("#rep-cantidad").value), autor: $("#rep-autor").value.trim() }),
+    });
+    $("#dialogo-reponer").close();
+    notificar(`${m.nombre}: ahora hay ${m.stock.toLocaleString("es-ES")} ${m.unidad}`);
+    cargarInventario();
+  } catch (e) {
+    notificar(noDisponible(e)
+      ? "Reponer todavía no está disponible en el servidor. Inténtalo más tarde."
+      : `No se pudo reponer: ${e.message}`);
+  }
+});
+
+cargarInicio();
+cargarAlertas();
