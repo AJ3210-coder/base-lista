@@ -54,6 +54,14 @@ def test_parte_normaliza_matricula(monkeypatch):
     assert p.matricula == "BL-012" and p.gravedad == "alta"
 
 
+@pytest.mark.parametrize("matricula", ["BL-400", "BL-12", "XX-123"])
+def test_parte_descarta_matricula_inventada(monkeypatch, matricula):
+    _simular_gemini(monkeypatch, '{"matricula": "%s", "sistema": "motor", "sintoma": "Pierde aceite", '
+                                 '"gravedad": "alta", "resuelto": false, "dudas": []}' % matricula)
+    p = gemini.extraer_parte("la 40 pierde aceite")
+    assert p.matricula is None and p.dudas
+
+
 @pytest.mark.parametrize("respuesta", ['{"sistema": "cohete"}', '{"gravedad": "muy alta"}', "[1, 2]"])
 def test_parte_respuesta_rara_lanza_error_controlado(monkeypatch, respuesta):
     _simular_gemini(monkeypatch, respuesta)

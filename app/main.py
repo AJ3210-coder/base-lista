@@ -53,6 +53,11 @@ class TextoParte(BaseModel):
     texto: str = Field(..., min_length=5, max_length=1500)
 
 
+class EntradaMaterial(BaseModel):
+    cantidad: int = Field(..., gt=0, le=1_000_000)
+    autor: str = Field(..., min_length=2, max_length=60)
+
+
 class ParteNuevo(BaseModel):
     matricula: str = Field(..., min_length=3, max_length=20)
     sistema: Literal[SISTEMAS]  # type: ignore[valid-type]
@@ -96,6 +101,12 @@ def material_a_dict(m: Material) -> dict:
         "peso_unitario_kg": m.peso_unitario_kg,
         "bajo_minimo": m.stock < m.stock_minimo,
     }
+
+
+def material_con_dias(m: Material) -> dict:
+    # DATO FIJO (issue 3): la lógica real de días restantes llega en la issue 8.
+    # Se deja uno bajo para el material en mínimos, así la web puede dibujar el aviso.
+    return {**material_a_dict(m), "dias_restantes": 4 if m.stock < m.stock_minimo else 12}
 
 
 def _plan(datos: DatosMision, db: Session) -> dict:
@@ -147,7 +158,16 @@ def cambiar_estado(vehiculo_id: int, cambio: CambioEstado, db: Session = Depends
 
 @app.get("/api/materiales")
 def listar_materiales(db: Session = Depends(get_db)):
-    return [material_a_dict(m) for m in db.query(Material).order_by(Material.nombre).all()]
+    return [material_con_dias(m) for m in db.query(Material).order_by(Material.nombre).all()]
+
+
+@app.post("/api/materiales/{material_id}/entrada")
+def reponer_material(material_id: int, entrada: EntradaMaterial, db: Session = Depends(get_db)):
+    m = db.get(Material, material_id)
+    if m is None:
+        raise HTTPException(404, "Material no encontrado")
+    # DATO FIJO (issue 3): todavía no se suma al stock; eso llega en la issue 8.
+    return material_con_dias(m)
 
 
 # ---------- Problema 4: preparar una salida ----------
@@ -182,8 +202,36 @@ def listar_salidas(db: Session = Depends(get_db)):
     return [{
         "id": s.id, "descripcion": s.descripcion, "personas": s.personas, "dias": s.dias,
         "tipo_emergencia": s.tipo_emergencia, "completo": s.plan.get("completo"),
-        "creada_en": _como_utc(s.creada_en).isoformat(),
+        "confirmada": s.confirmada, "creada_en": _como_utc(s.creada_en).isoformat(),
     } for s in salidas]
+
+
+@app.post("/api/salidas/{salida_id}/confirmar")
+def confirmar_salida(salida_id: int, db: Session = Depends(get_db)):
+    if db.get(Salida, salida_id) is None:
+        raise HTTPException(404, "Salida no encontrada")
+    # DATO FIJO (issue 3): todavía no descuenta stock ni da los 409; eso llega en la issue 8.
+    return {"salida": {"id": salida_id, "confirmada": True},
+            "materiales_bajo_minimo": ["Manta", "Kit de higiene"]}
+
+
+# ---------- Problema 2: adelantarse a las averías ----------
+
+@app.get("/api/alertas")
+def alertas():
+    # DATOS FIJOS (issue 3): las reglas reales irán en app/alertas.py (issue 10).
+    return {
+        "stock": [
+            {"codigo": "manta", "nombre": "Manta", "stock": 250, "stock_minimo": 300,
+             "dias_restantes": 4},
+        ],
+        "mantenimiento": [
+            {"vehiculo_id": 12, "matricula": "BL-012", "regla": "averia_repetida",
+             "mensaje": "3 partes de frenos en los últimos 60 días", "sistema": "frenos"},
+            {"vehiculo_id": 40, "matricula": "BL-040", "regla": "inmovilizado",
+             "mensaje": "En taller desde hace 9 días", "sistema": None},
+        ],
+    }
 
 
 # ---------- Problema 5: partes comparables (y actualizan el P1) ----------
