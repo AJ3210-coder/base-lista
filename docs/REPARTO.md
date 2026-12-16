@@ -19,10 +19,10 @@ Las secciones 1, 5 y 6 del README y la presentación se hacen **juntos** al fina
 
 ```bash
 git checkout main && git pull                  # partir siempre de main actualizado
-git checkout -b issue-5-inventario             # una rama por issue
+git checkout -b issue-6-inventario             # una rama por issue
 # ... trabajar, probar, python -m pytest ...
-git add . && git commit -m "Inventario: tabla y botón reponer (#5)"
-git push -u origin issue-5-inventario          # y abrir el PR en GitHub
+git add . && git commit -m "Inventario: tabla y botón reponer (#6)"
+git push -u origin issue-6-inventario          # y abrir el PR en GitHub
 ```
 
 - PR pequeños y frecuentes (uno por issue). Cuanto más pequeños, menos conflictos.
@@ -43,19 +43,19 @@ Samuel rellena la lógica real, sin que cambie la forma de las respuestas.
 
 | # | Alejandro | # | Samuel |
 |---|---|---|---|
-| 1 | Revisar y mergear el PR del esqueleto | 1 | Abrir el PR del esqueleto (`issue-1-esqueleto`) |
-| 3 | Desplegar en Render (PostgreSQL + claves en el panel) | 2 | Endpoints nuevos con datos fijos (contrato) |
-| 5 | Pantalla **Inventario** (P3) | 4 | Probar Gemini real con 10 partes y 5 misiones; ajustar prompts |
-| 6 | Botón **Confirmar salida** + aviso de stock bajo (P3) | 7 | Lógica real de stock: confirmar salida, reponer, días restantes (P3) |
+| 2 | Revisar y mergear el PR del esqueleto | 2 | Abrir el PR del esqueleto (`issue-1-esqueleto`) |
+| 4 | Desplegar en Render (PostgreSQL + claves en el panel) | 3 | Endpoints nuevos con datos fijos (contrato) |
+| 6 | Pantalla **Inventario** (P3) | 5 | Probar Gemini real con 10 partes y 5 misiones; ajustar prompts |
+| 7 | Botón **Confirmar salida** + aviso de stock bajo (P3) | 8 | Lógica real de stock: confirmar salida, reponer, días restantes (P3) |
 
 ### Jueves 17/12 (entrega a las 14:00)
 
 | # | Alejandro | # | Samuel |
 |---|---|---|---|
-| 8 | Alertas de mantenimiento en Flota (P2) | 9 | Reglas de alertas de mantenimiento (P2) |
-| 10 | Diseño para móvil (el taller usa el móvil) y mensajes de error | 11 | Fuente de los ratios y README sección 4 |
-| 12 | README secciones 2 y 3 con capturas | 13 | Revisar que los tests pasan y la app arranca desde cero |
-| 14 | **Juntos:** medir tiempos, README 1-5-6, `git tag congelado` antes de las 14:00 | | |
+| 9 | Alertas de mantenimiento en Flota (P2) | 10 | Reglas de alertas de mantenimiento (P2) |
+| 11 | Diseño para móvil (el taller usa el móvil) y mensajes de error | 12 | Fuente de los ratios y README sección 4 |
+| 13 | README secciones 2 y 3 con capturas | 14 | Revisar que los tests pasan y la app arranca desde cero |
+| 15 | **Juntos:** medir tiempos, README 1-5-6, `git tag congelado` antes de las 14:00 | | |
 
 > Si el jueves a las 12:00 algo no está terminado, se quita y se cierra lo que funciona.
 > Dos problemas bien resueltos valen más que cinco a medias.
