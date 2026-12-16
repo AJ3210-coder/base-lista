@@ -45,7 +45,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 ![Pantalla de inicio](docs/capturas/inicio.png)
 
 1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo. Al bajar, un palé en 3D gira, las tarjetas «antes / con Base Lista» se dan la vuelta y, al final, un camión 3D se carga y sale a la carretera (todo con CSS, sin librerías).
-2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, el bloque de **alertas** de mantenimiento y de stock; su contador también aparece en la cabecera.
+2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, una barra con el reparto de la flota y el bloque de **alertas** de mantenimiento y de stock: al pulsar una alerta se ve ese vehículo o el inventario. Su contador también aparece en la cabecera.
 
    ![Panel de flota](docs/capturas/flota.png)
 
@@ -53,7 +53,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
    <img src="docs/capturas/partes-movil.png" alt="Parte ordenado por la IA en el móvil" width="300">
 
-4. **Nueva salida:** se describe la misión → la IA la interpreta → se revisan los datos → se calcula el plan (material necesario, lo que falta, vehículos asignados y una barra de capacidad de carga) → «Guardar salida» → «Confirmar salida», que descuenta el material del almacén y avisa de lo que queda bajo mínimo (de momento con datos fijos: el descuento real llega con la issue #8).
+4. **Nueva salida:** se describe la misión → la IA la interpreta → se revisan los datos → se calcula el plan (cifras clave, un camión 3D que se llena según la carga, material necesario, lo que falta y vehículos asignados). Una barra de pasos arriba marca en qué punto está la salida → «Guardar salida» → «Confirmar salida», que descuenta el material del almacén y avisa de lo que queda bajo mínimo (de momento con datos fijos: el descuento real llega con la issue #8).
 
    ![Plan de carga](docs/capturas/salida-plan.png)
 
@@ -62,7 +62,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
    ![Inventario](docs/capturas/inventario.png)
 
-Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, y sin librerías externas.
+Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, transiciones entre secciones y animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, navegación abajo en el móvil y sin librerías externas. Si el servidor gratuito está arrancando o la IA no responde, la web lo explica y deja seguir a mano.
 
 ## 3. Instalación
 
@@ -77,11 +77,15 @@ uvicorn app.main:app --reload --env-file .env   # --env-file: así lee las clave
 ```
 
 Abrir http://localhost:8000. La primera vez se cargan solos los datos de prueba (inventados).
+**Inicio** se ve sin contraseña; para Flota, Partes, Nueva salida, Salidas e Inventario hay que entrar con un
+usuario por puesto (`jefatura`, `taller` o `almacen`) y su contraseña, que se pone en el `.env`.
 Sin clave de Gemini la app funciona igual, pero el paso «Interpretar con IA» pasa a modo manual.
 
 **Claves necesarias** (nunca en el repositorio):
 - `GEMINI_API_KEY`: clave de Gemini del equipo.
 - `GEMINI_MODEL`: nombre del modelo en Google AI Studio.
+- `CLAVE_JEFATURA`, `CLAVE_TALLER`, `CLAVE_ALMACEN`: contraseña de cada usuario. Si falta una, ese usuario no puede entrar.
+- `SECRETO_SESION` (opcional): firma de las sesiones. Render la genera sola.
 - `DATABASE_URL`: solo en producción (Render la pone sola).
 
 **Tests:** `python -m pytest`
@@ -89,7 +93,7 @@ Sin clave de Gemini la app funciona igual, pero el paso «Interpretar con IA» p
 **Despliegue en Render** (servicio web + PostgreSQL gratis, descritos en `render.yaml`):
 1. Render → **New → Blueprint** → elegir este repositorio, rama `main`.
 2. Render crea la web `base-lista` y la base de datos `base-lista-db`; `DATABASE_URL` se rellena sola.
-3. En el servicio `base-lista` → **Environment**: escribir `GEMINI_API_KEY` y `GEMINI_MODEL` (nunca en el código).
+3. En el servicio `base-lista` → **Environment**: escribir `GEMINI_API_KEY`, `GEMINI_MODEL`, `CLAVE_JEFATURA`, `CLAVE_TALLER` y `CLAVE_ALMACEN` (nunca en el código).
 4. Con **Auto-Deploy** activado, cada PR que se une a `main` se publica solo.
 
 ## 4. Cómo está hecho

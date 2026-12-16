@@ -40,14 +40,33 @@ function mensajeDeError(status, datos) {
   return `Error en el servidor (código ${status})`;
 }
 
+// Cargas de datos (GET) que llevan más de 3 s: mientras haya alguna, se ve «Arrancando la base…».
+// Las llamadas a la IA (POST) no cuentan: pueden tardar más y ya avisan en su propio botón.
+let peticionesLentas = 0;
+
 async function api(ruta, opciones = {}) {
   let resp;
+  let lenta = false;
+  const reloj = opciones.method ? null : setTimeout(() => {
+    lenta = true;
+    peticionesLentas++;
+    $("#aviso-arranque").classList.remove("oculto");
+  }, 3000);
   try {
     resp = await fetch(ruta, { headers: { "Content-Type": "application/json" }, ...opciones });
   } catch {
     throw new Error("No hay conexión con el servidor. Comprueba la red y vuelve a intentarlo");
+  } finally {
+    clearTimeout(reloj);
+    if (lenta && --peticionesLentas === 0) $("#aviso-arranque").classList.add("oculto");
   }
   const datos = await resp.json().catch(() => ({}));
+  // Sesión caducada o cerrada: se vuelve a pedir el usuario (salvo en las propias llamadas de sesión)
+  if (resp.status === 401 && !["/api/login", "/api/sesion"].includes(ruta)) {
+    usuario = null;
+    pintarSesion();
+    pedirLogin(vistaActual === "inicio" ? null : vistaActual);
+  }
   if (!resp.ok) {
     const error = new Error(mensajeDeError(resp.status, datos));
     error.datos = datos;
@@ -70,15 +89,32 @@ function haceCuanto(iso) {
 }
 
 // ---------- Pestañas ----------
+const ORDEN_VISTAS = [...document.querySelectorAll(".pestana")].map((b) => b.dataset.vista);
+let vistaActual = "inicio";
+
 function mostrarVista(vista) {
-  document.querySelectorAll(".pestana").forEach((b) => {
-    const activa = b.dataset.vista === vista;
-    b.classList.toggle("activa", activa);
-    // aria-current dice a los lectores de pantalla en qué sección estás
-    if (activa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-  });
-  document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${vista}`));
-  window.scrollTo({ top: 0 });
+  // Todo menos Inicio pide sesión: se abre el login y, al entrar, se sigue a donde ibas
+  if (vista !== "inicio" && !usuario) return pedirLogin(vista);
+  const cambiar = () => {
+    document.querySelectorAll(".pestana").forEach((b) => {
+      const activa = b.dataset.vista === vista;
+      b.classList.toggle("activa", activa);
+      // aria-current dice a los lectores de pantalla en qué sección estás
+      if (activa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${vista}`));
+    window.scrollTo({ top: 0 });
+  };
+  // Transición de vista: la nueva entra por el lado hacia el que vas en el menú.
+  // Sin soporte en el navegador, o con movimiento reducido, cambia directamente.
+  if (vista !== vistaActual && document.startViewTransition && !pocoMovimiento) {
+    document.documentElement.dataset.direccion =
+      ORDEN_VISTAS.indexOf(vista) > ORDEN_VISTAS.indexOf(vistaActual) ? "adelante" : "atras";
+    document.startViewTransition(cambiar);
+  } else {
+    cambiar();
+  }
+  vistaActual = vista;
   if (vista === "inicio") cargarInicio();
   if (vista === "flota") cargarFlota();
   if (vista === "historial") cargarSalidas();
@@ -92,6 +128,72 @@ document.querySelectorAll(".pestana").forEach((boton) => {
 // Botones de la portada que llevan a otra sección
 document.querySelectorAll("[data-ir]").forEach((boton) => {
   boton.addEventListener("click", () => mostrarVista(boton.dataset.ir));
+});
+
+// ---------- Sesión ----------
+const NOMBRES_USUARIO = { jefatura: "Jefatura", taller: "Taller", almacen: "Almacén" };
+let usuario = null;          // puesto con sesión iniciada, o null
+let vistaTrasLogin = null;   // a dónde ir después de entrar
+
+function pintarSesion() {
+  // El nombre del puesto va aparte para poder ocultarlo en pantallas estrechas
+  $("#btn-sesion").innerHTML = usuario
+    ? `<span class="sesion-puesto">${esc(NOMBRES_USUARIO[usuario])} · </span>Salir` : "Entrar";
+  if (!usuario) $("#contador-alertas").classList.add("oculto");
+}
+
+function pedirLogin(vista) {
+  vistaTrasLogin = vista;
+  if ($("#dialogo-login").open) return;
+  $("#aviso-login").classList.add("oculto");
+  $("#login-clave").value = "";
+  $("#dialogo-login").showModal();
+  $("#login-clave").focus();
+}
+
+// Lo que necesita sesión se carga al entrar (y no antes, para no recibir 401)
+function alEntrar() {
+  pintarSesion();
+  cargarAlertas();
+  prepararFormularioPartes();
+}
+
+async function comprobarSesion() {
+  try {
+    usuario = (await api("/api/sesion")).usuario;
+    alEntrar();
+  } catch {
+    usuario = null;
+    pintarSesion();
+  }
+}
+
+$("#form-login").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await api("/api/login", {
+      method: "POST",
+      body: JSON.stringify({ usuario: $("#login-usuario").value, clave: $("#login-clave").value }),
+    });
+    usuario = r.usuario;
+    $("#dialogo-login").close();
+    alEntrar();
+    notificar(`Sesión iniciada: ${NOMBRES_USUARIO[usuario]}`);
+    if (vistaTrasLogin) mostrarVista(vistaTrasLogin);
+  } catch (e) {
+    avisoEn($("#aviso-login"), "error", e.message);
+    $("#login-clave").select();
+  }
+});
+$("#login-cancelar").addEventListener("click", () => $("#dialogo-login").close());
+
+$("#btn-sesion").addEventListener("click", async () => {
+  if (!usuario) return pedirLogin(null);
+  await api("/api/logout", { method: "POST" }).catch(() => {});
+  usuario = null;
+  pintarSesion();
+  mostrarVista("inicio");
+  notificar("Sesión cerrada");
 });
 
 // ---------- Inicio: cifras en vivo ----------
@@ -148,10 +250,13 @@ async function cargarFlota() {
   cargarAlertas();
   try {
     const r = await api("/api/resumen");
-    $("#n-disponible").textContent = r.disponible;
-    $("#n-limitado").textContent = r.limitado;
-    $("#n-taller").textContent = r.taller;
-    $("#n-dudosos").textContent = r.datos_dudosos;
+    contar($("#n-disponible"), r.disponible);
+    contar($("#n-limitado"), r.limitado);
+    contar($("#n-taller"), r.taller);
+    contar($("#n-dudosos"), r.datos_dudosos);
+    // Barra de reparto: cada tramo mide lo que su estado pesa en la flota
+    const barra = $("#barra-flota");
+    ["disponible", "limitado", "taller"].forEach((e) => barra.style.setProperty(`--${e}`, r[e] || 0));
 
     const params = new URLSearchParams();
     if ($("#filtro-estado").value) params.set("estado", $("#filtro-estado").value);
@@ -172,6 +277,7 @@ function pintarVehiculos() {
     const activa = t.dataset.filtro === "dudoso" ? soloDudosos : t.dataset.filtro === $("#filtro-estado").value;
     t.setAttribute("aria-pressed", activa);
   });
+  $("#n-filas").textContent = `${vehiculos.length} de ${vehiculosCargados.length}`;
   $("#tabla-vehiculos").innerHTML = vehiculos.map((v) => `
       <tr>
         <td><strong>${esc(v.matricula)}</strong></td>
@@ -215,8 +321,8 @@ async function cargarAlertas() {
     $("#lista-alertas").innerHTML = total === 0
       ? '<p class="ayuda">Sin alertas. Todo en orden en la base (que no se entere nadie).</p>'
       : '<ul class="lista-alertas">' +
-        mantenimiento.map((m) => `<li class="alerta mantenimiento"><strong>${esc(m.matricula)}</strong> · ${esc(m.mensaje)}</li>`).join("") +
-        stock.map((m) => `<li class="alerta stock"><strong>${esc(m.nombre)}</strong> · quedan ${Number(m.stock).toLocaleString("es-ES")} (mínimo ${Number(m.stock_minimo).toLocaleString("es-ES")})${m.dias_restantes == null ? "" : ` · unos ${Number(m.dias_restantes)} días`}</li>`).join("") +
+        mantenimiento.map((m) => `<li><button type="button" class="alerta mantenimiento" data-matricula="${esc(m.matricula)}"><strong>${esc(m.matricula)}</strong> · ${esc(m.mensaje)}<span class="alerta-ir">Ver vehículo →</span></button></li>`).join("") +
+        stock.map((m) => `<li><button type="button" class="alerta stock" data-ir-a="inventario"><strong>${esc(m.nombre)}</strong> · quedan ${Number(m.stock).toLocaleString("es-ES")} (mínimo ${Number(m.stock_minimo).toLocaleString("es-ES")})${m.dias_restantes == null ? "" : ` · unos ${Number(m.dias_restantes)} días`}<span class="alerta-ir">Ver inventario →</span></button></li>`).join("") +
         "</ul>";
   } catch (e) {
     contador.classList.add("oculto");
@@ -226,6 +332,19 @@ async function cargarAlertas() {
   }
 }
 
+// Pulsar una alerta lleva a lo que hay que mirar: el vehículo en la tabla o el inventario
+$("#lista-alertas").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button.alerta");
+  if (!b) return;
+  if (b.dataset.irA) return mostrarVista(b.dataset.irA);
+  $("#filtro-estado").value = "";
+  $("#filtro-tipo").value = "";
+  soloDudosos = false;
+  $("#buscar-matricula").value = b.dataset.matricula;
+  await cargarFlota();
+  $("#panel-vehiculos").scrollIntoView({ behavior: pocoMovimiento ? "auto" : "smooth" });
+});
+
 $("#tabla-vehiculos").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-id]");
   if (!b) return;
@@ -233,15 +352,24 @@ $("#tabla-vehiculos").addEventListener("click", (ev) => {
   $("#dlg-matricula").textContent = b.dataset.matricula;
   $("#dlg-estado").value = b.dataset.estado;
   $("#dlg-nota").value = "";
+  $("#dlg-quien").value = localStorage.getItem(CLAVE_FIRMA) ?? "";
   $("#dialogo-estado").showModal();
+  // «¿Quién lo actualiza?» es obligatorio: si está vacío, el cursor va directo ahí
+  if (!$("#dlg-quien").value) $("#dlg-quien").focus();
 });
 
 $("#dlg-cancelar").addEventListener("click", () => $("#dialogo-estado").close());
 
+// Quien firma se recuerda en este navegador para no escribirlo cada vez (cambio de estado, partes y reponer)
+const CLAVE_FIRMA = "base-lista-firma";
+const recordarFirma = (valor) => { if (valor.trim()) localStorage.setItem(CLAVE_FIRMA, valor.trim()); };
+["#p-autor", "#rep-autor"].forEach((s) => { $(s).value = localStorage.getItem(CLAVE_FIRMA) ?? ""; });
+
 $("#form-estado").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   try {
-    await api(`/api/vehiculos/${vehiculoEditando}/estado`, {
+    recordarFirma($("#dlg-quien").value);
+    const v = await api(`/api/vehiculos/${vehiculoEditando}/estado`, {
       method: "PATCH",
       body: JSON.stringify({
         estado: $("#dlg-estado").value,
@@ -250,8 +378,11 @@ $("#form-estado").addEventListener("submit", async (ev) => {
       }),
     });
     $("#dialogo-estado").close();
-    notificar("Estado actualizado");
-    cargarFlota();
+    await cargarFlota();
+    // Si el filtro activo ya no muestra el vehículo, se dice: si no, parece que no se ha guardado
+    const fila = $(`#tabla-vehiculos button[data-id="${Number(v.id)}"]`)?.closest("tr");
+    notificar(`Guardado: ${v.matricula} ahora está «${ESTADOS[v.estado]}»${fila ? "" : ". No aparece con el filtro actual"}`);
+    fila?.classList.add("recien-guardada");
   } catch (e) {
     notificar(`No se pudo guardar: ${e.message}`);
   }
@@ -265,14 +396,18 @@ const SISTEMAS = {
 };
 let origenParte = "manual";
 
+let opcionesCargadas = false;  // se rellenan una sola vez, al iniciar sesión
+
 async function prepararFormularioPartes() {
+  if (opcionesCargadas) return;
   try {
     const op = await api("/api/partes/opciones");
     const opcionesSistema = op.sistemas.map((s) => `<option value="${esc(s)}">${SISTEMAS[s] ?? esc(s)}</option>`).join("");
     $("#p-sistema").insertAdjacentHTML("beforeend", opcionesSistema);
     $("#filtro-parte-sistema").insertAdjacentHTML("beforeend", opcionesSistema);
     $("#p-gravedad").insertAdjacentHTML("beforeend", Object.entries(op.gravedades)
-      .map(([g, txt]) => `<option value="${g}">${g[0].toUpperCase() + g.slice(1)} · ${esc(txt)}</option>`).join(""));
+      .map(([g, txt]) => `<option value="${esc(g)}">${esc(g[0].toUpperCase() + g.slice(1))} · ${esc(txt)}</option>`).join(""));
+    opcionesCargadas = true;
   } catch (e) {
     notificar(`No se pudieron cargar las opciones: ${e.message}`);
   }
@@ -306,6 +441,14 @@ const quitarMarcasIA = () => CAMPOS_PARTE.forEach((s) => marcarIA(s, false));
     if (s !== "#p-resuelto") marcarIA(s, false);
   }));
 
+// Texto para cuando falla la IA: el servidor responde 503 y la app sigue en modo manual
+function textoFalloIA(e) {
+  if (e.status !== 503) return `${e.message}. Puedes rellenarlo a mano.`;
+  const causa = e.message.startsWith("No se ha podido contactar")
+    ? "La IA no responde ahora mismo (puede estar saturada)" : e.message;
+  return `${causa}. Rellena los campos a mano: todo lo demás funciona igual. También puedes volver a probar en un minuto.`;
+}
+
 function avisoParte(tipo, texto) {
   const a = $("#aviso-parte");
   a.className = `aviso ${tipo}`;
@@ -336,9 +479,10 @@ $("#btn-interpretar-parte").addEventListener("click", async () => {
       : "Parte ordenado por la IA. Revísalo y confirma.");
     $("#dudas-parte").innerHTML = (d.dudas || []).map((x) => `<li>${esc(x)}</li>`).join("");
   } catch (e) {
-    avisoParte("error", `${e.message}. Puedes rellenar el parte a mano.`);
+    avisoParte("error", textoFalloIA(e));
     quitarMarcasIA();
     origenParte = "manual";
+    $("#p-matricula").focus();
   } finally {
     boton.disabled = false;
     boton.textContent = "Ordenar con IA";
@@ -363,6 +507,7 @@ $("#form-parte").addEventListener("submit", async (ev) => {
       }),
     });
     notificar(`Parte guardado: ${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`);
+    recordarFirma($("#p-autor").value);
     const autor = $("#p-autor").value;
     $("#form-parte").reset();
     $("#p-autor").value = autor;
@@ -400,10 +545,17 @@ async function cargarPartes() {
 }
 $("#filtro-parte-sistema").addEventListener("change", cargarPartes);
 $("#filtro-parte-matricula").addEventListener("change", cargarPartes);
-prepararFormularioPartes();
 
 // ---------- Problema 4: nueva salida ----------
 const NOMBRES_DATO = { personas: "personas", dias: "días", tipo_emergencia: "tipo de emergencia" };
+
+// Marca en qué punto de la salida estamos: 0 misión, 1 datos, 2 plan, 3 guardada, 4 cargada
+function marcarPaso(n) {
+  document.querySelectorAll("#progreso-salida li").forEach((li, i) => {
+    li.className = i < n ? "hecho" : i === n ? "actual" : "";
+    if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
 
 function mostrarAviso(tipo, texto) {
   const a = $("#aviso-ia");
@@ -430,9 +582,12 @@ $("#btn-interpretar").addEventListener("click", async () => {
       mostrarAviso("ok", "Datos extraídos por la IA. Revísalos antes de calcular.");
     }
     $("#dudas-ia").innerHTML = (d.dudas || []).map((x) => `<li>${esc(x)}</li>`).join("");
+    marcarPaso(1);
   } catch (e) {
+    marcarPaso(1);
     // Si la IA falla, la app no se rompe: se rellena a mano.
-    mostrarAviso("error", `${e.message}. Puedes rellenar los datos a mano.`);
+    mostrarAviso("error", textoFalloIA(e));
+    $("#personas").focus();
   } finally {
     boton.disabled = false;
     boton.textContent = "Interpretar con IA";
@@ -487,6 +642,16 @@ function pintarPlan(plan) {
   barra.style.transform = `scaleX(${t.suficiente ? lleno : 1})`;
   barra.classList.toggle("insuficiente", !t.suficiente);
 
+  // Cifras clave y camión 3D: la carga sube hasta donde llena la capacidad asignada
+  $("#k-peso").textContent = `${plan.peso_total_kg.toLocaleString("es-ES")} kg`;
+  $("#k-capacidad").textContent = `${t.capacidad_kg.toLocaleString("es-ES")} kg`;
+  $("#k-vehiculos").textContent = t.vehiculos.length;
+  $("#k-faltas").textContent = plan.lineas.filter((l) => l.falta > 0).length;
+  const camion = $("#camion-mini");
+  camion.style.setProperty("--lleno", t.suficiente ? lleno : 1);
+  camion.classList.toggle("insuficiente", !t.suficiente);
+  marcarPaso(2);
+
   // Plan nuevo: hay que guardarlo antes de poder confirmarlo
   salidaGuardada = null;
   $("#btn-guardar").classList.remove("oculto");
@@ -503,6 +668,7 @@ $("#btn-guardar").addEventListener("click", async () => {
     notificar(`Salida n.º ${r.id} guardada`);
     // Guardar no es cargar el camión: confirmar (y descontar stock) es un segundo paso
     salidaGuardada = r.id;
+    marcarPaso(3);
     $("#btn-guardar").classList.add("oculto");
     $("#btn-confirmar").classList.remove("oculto");
   } catch (e) {
@@ -537,7 +703,10 @@ async function confirmarSalida(id, aviso) {
 }
 
 $("#btn-confirmar").addEventListener("click", async () => {
-  if (await confirmarSalida(salidaGuardada, $("#aviso-confirmar"))) $("#btn-confirmar").classList.add("oculto");
+  if (await confirmarSalida(salidaGuardada, $("#aviso-confirmar"))) {
+    $("#btn-confirmar").classList.add("oculto");
+    marcarPaso(5);
+  }
 });
 
 // ---------- Historial ----------
@@ -573,6 +742,9 @@ function textoDias(dias) {
   return dias === 1 ? "1 día" : `${Number(dias)} días`;  // Number(): si llegara texto, no entra como HTML
 }
 
+// Nivel de 0 a 1 para la barrita: lleno = 3 veces el mínimo; la marca del mínimo queda al 33 %
+const nivel = (m) => Math.min(1, Number(m.stock) / (Number(m.stock_minimo) * 3 || 1)).toFixed(3);
+
 async function cargarInventario() {
   try {
     const materiales = await api("/api/materiales");
@@ -580,10 +752,11 @@ async function cargarInventario() {
       <tr class="${m.bajo_minimo ? "bajo-minimo" : ""}">
         <td><strong>${esc(m.nombre)}</strong></td>
         <td>${m.stock.toLocaleString("es-ES")} ${esc(m.unidad)}${m.bajo_minimo ? ' <span class="estado taller">Bajo mínimo</span>' : ""}</td>
+        <td><span class="nivel" style="--n: ${nivel(m)}"></span></td>
         <td>${m.stock_minimo.toLocaleString("es-ES")}</td>
         <td>${textoDias(m.dias_restantes)}</td>
         <td><button data-id="${m.id}" data-nombre="${esc(m.nombre)}" data-unidad="${esc(m.unidad)}">Reponer</button></td>
-      </tr>`).join("") || '<tr><td colspan="5" class="vacio">No hay materiales en el inventario. Ni una triste manta.</td></tr>';
+      </tr>`).join("") || '<tr><td colspan="6" class="vacio">No hay materiales en el inventario. Ni una triste manta.</td></tr>';
   } catch (e) {
     notificar(`No se pudo cargar el inventario: ${e.message}`);
   }
@@ -609,6 +782,7 @@ $("#form-reponer").addEventListener("submit", async (ev) => {
       body: JSON.stringify({ cantidad: Number($("#rep-cantidad").value), autor: $("#rep-autor").value.trim() }),
     });
     $("#dialogo-reponer").close();
+    recordarFirma($("#rep-autor").value);
     notificar(`${m.nombre}: ahora hay ${m.stock.toLocaleString("es-ES")} ${m.unidad}`);
     cargarInventario();
   } catch (e) {
@@ -619,4 +793,4 @@ $("#form-reponer").addEventListener("submit", async (ev) => {
 });
 
 cargarInicio();
-cargarAlertas();
+comprobarSesion();

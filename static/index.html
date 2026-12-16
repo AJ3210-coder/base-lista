@@ -33,6 +33,8 @@
     </div>
     <!-- Navegación entre vistas: es navegación, no un widget de pestañas, por eso usa aria-current -->
     <button type="button" id="contador-alertas" class="contador-alertas oculto" data-ir="flota"></button>
+    <!-- Sesión: «Entrar» sin sesión; «Taller · Salir» con ella (app.js, pintarSesion) -->
+    <button type="button" id="btn-sesion" class="btn-sesion">Entrar</button>
     <nav class="pestanas" aria-label="Secciones">
       <button type="button" class="pestana activa" data-vista="inicio" aria-current="page"><svg aria-hidden="true"><use href="#i-inicio"/></svg>Inicio</button>
       <button type="button" class="pestana" data-vista="flota"><svg aria-hidden="true"><use href="#i-flota"/></svg>Flota</button>
@@ -42,6 +44,12 @@
       <button type="button" class="pestana" data-vista="inventario"><svg aria-hidden="true"><use href="#i-caja"/></svg>Inventario</button>
     </nav>
   </header>
+
+  <!-- Render gratuito «duerme» el servidor: si una petición tarda, se avisa (app.js, función api) -->
+  <div id="aviso-arranque" class="aviso-arranque oculto" role="status">
+    <span class="girando" aria-hidden="true"></span>
+    Arrancando la base… El servidor gratuito tarda hasta un minuto en despertar la primera vez.
+  </div>
 
   <main>
     <!-- ========== INICIO ========== -->
@@ -281,14 +289,20 @@
 
     <!-- ========== PROBLEMA 1: FLOTA ========== -->
     <section id="vista-flota" class="vista">
-      <h1>¿Con qué vehículos contamos ahora?</h1>
+      <header class="cabecera-vista">
+        <h1>Flota</h1>
+        <p class="subtitulo">¿Con qué vehículos contamos ahora? Pulsa una tarjeta para ver solo esos vehículos.</p>
+      </header>
       <div class="resumen" id="resumen">
         <button type="button" class="tarjeta disponible" data-filtro="disponible" aria-pressed="false"><span id="n-disponible">–</span><small>Disponibles</small></button>
         <button type="button" class="tarjeta limitado" data-filtro="limitado" aria-pressed="false"><span id="n-limitado">–</span><small>Limitados</small></button>
         <button type="button" class="tarjeta taller" data-filtro="taller" aria-pressed="false"><span id="n-taller">–</span><small>En taller</small></button>
         <button type="button" class="tarjeta dudoso" data-filtro="dudoso" aria-pressed="false"><span id="n-dudosos">–</span><small>Sin actualizar +3 días</small></button>
       </div>
-      <p class="ayuda ayuda-tarjetas">Pulsa una tarjeta para ver solo esos vehículos.</p>
+      <!-- Reparto de la flota por estado: las tarjetas de arriba hacen de leyenda -->
+      <div class="barra-flota" id="barra-flota" aria-hidden="true">
+        <span class="b-disponible"></span><span class="b-limitado"></span><span class="b-taller"></span>
+      </div>
 
       <!-- Alertas de mantenimiento y stock (GET /api/alertas) -->
       <section id="bloque-alertas" class="alertas" aria-labelledby="t-alertas">
@@ -296,6 +310,9 @@
         <div id="lista-alertas"><p class="ayuda">Revisando si algo necesita atención…</p></div>
       </section>
 
+      <section class="panel" id="panel-vehiculos" aria-labelledby="t-vehiculos">
+      <div class="panel-cabecera">
+        <h2 id="t-vehiculos">Vehículos <span class="contador" id="n-filas"></span></h2>
       <div class="filtros">
         <label>Buscar matrícula<input id="buscar-matricula" type="search" maxlength="20" placeholder="BL-087" autocapitalize="characters"></label>
         <label>Estado
@@ -316,6 +333,7 @@
           </select>
         </label>
       </div>
+      </div>
 
       <div class="tabla-contenedor">
         <table>
@@ -325,12 +343,17 @@
           <tbody id="tabla-vehiculos"><tr><td colspan="7" class="vacio">Pasando lista a los vehículos…</td></tr></tbody>
         </table>
       </div>
+      </section>
     </section>
 
     <!-- ========== PROBLEMA 5: PARTES INTELIGENTES ========== -->
     <section id="vista-partes" class="vista">
-      <h1>Partes de taller</h1>
+      <header class="cabecera-vista">
+        <h1>Partes de taller</h1>
+        <p class="subtitulo">Escribe el parte como te salga: la IA lo ordena y una regla fija decide el estado del vehículo.</p>
+      </header>
 
+      <div class="dos-columnas">
       <div class="paso">
         <h2><span class="num">1</span> Escribe el parte como te salga</h2>
         <textarea id="texto-parte" rows="3" maxlength="1500"
@@ -358,11 +381,15 @@
           <button type="submit" class="primario">Guardar parte</button>
         </form>
       </div>
+      </div>
 
-      <h2 class="titulo-lista">Últimos partes</h2>
-      <div class="filtros">
-        <label>Matrícula<input id="filtro-parte-matricula" maxlength="20" placeholder="Todas"></label>
-        <label>Sistema<select id="filtro-parte-sistema"><option value="">Todos</option></select></label>
+      <section class="panel" aria-labelledby="t-partes">
+      <div class="panel-cabecera">
+        <h2 id="t-partes">Últimos partes</h2>
+        <div class="filtros">
+          <label>Matrícula<input id="filtro-parte-matricula" maxlength="20" placeholder="Todas"></label>
+          <label>Sistema<select id="filtro-parte-sistema"><option value="">Todos</option></select></label>
+        </div>
       </div>
       <div class="tabla-contenedor">
         <table>
@@ -370,11 +397,20 @@
           <tbody id="tabla-partes"><tr><td colspan="7" class="vacio">Buscando los partes en el archivador…</td></tr></tbody>
         </table>
       </div>
+      </section>
     </section>
 
     <!-- ========== PROBLEMA 4: NUEVA SALIDA ========== -->
     <section id="vista-salida" class="vista">
-      <h1>Preparar una salida</h1>
+      <header class="cabecera-vista">
+        <h1>Nueva salida</h1>
+        <p class="subtitulo">De la descripción de la misión al camión cargado: material, faltas y vehículos en una sola pantalla.</p>
+      </header>
+
+      <!-- En qué punto de la preparación estamos (app.js, función marcarPaso) -->
+      <ol class="progreso-pasos" id="progreso-salida">
+        <li class="actual">Misión</li><li>Datos</li><li>Plan</li><li>Guardada</li><li>Cargada</li>
+      </ol>
 
       <div class="paso">
         <h2><span class="num">1</span> Describe la misión</h2>
@@ -407,6 +443,30 @@
       <div class="paso oculto" id="paso-plan">
         <h2><span class="num">3</span> Plan de carga</h2>
         <div id="avisos-plan"></div>
+        <!-- Resumen del plan: cifras clave y un camión 3D que se llena según la carga -->
+        <div class="resumen-plan">
+          <dl class="kpis">
+            <div><dt>Peso a cargar</dt><dd id="k-peso">–</dd></div>
+            <div><dt>Capacidad asignada</dt><dd id="k-capacidad">–</dd></div>
+            <div><dt>Vehículos</dt><dd id="k-vehiculos">–</dd></div>
+            <div><dt>Materiales con faltas</dt><dd id="k-faltas">–</dd></div>
+          </dl>
+          <div class="camion-plan" aria-hidden="true">
+            <div class="mundo-plan">
+              <div class="camion-mini" id="camion-mini">
+                <div class="sombra-camion"></div>
+                <div class="solido chasis"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+                <div class="solido relleno"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+                <div class="solido caja-carga"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ab"></i></div>
+                <div class="solido cabina"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+                <div class="eje eje-1"><div class="rueda"></div></div>
+                <div class="eje eje-2"><div class="rueda"></div></div>
+                <div class="eje eje-3"><div class="rueda"></div></div>
+                <div class="eje eje-4"><div class="rueda"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="tabla-contenedor">
           <table>
             <thead><tr><th>Material</th><th>Necesario</th><th>En almacén</th><th>A cargar</th><th>Falta</th></tr></thead>
@@ -427,7 +487,10 @@
 
     <!-- ========== HISTORIAL ========== -->
     <section id="vista-historial" class="vista">
-      <h1>Salidas preparadas</h1>
+      <header class="cabecera-vista">
+        <h1>Salidas</h1>
+        <p class="subtitulo">Salidas preparadas. Confirma la carga cuando el camión esté lleno: entonces se descuenta del almacén.</p>
+      </header>
       <div id="aviso-salidas" class="aviso oculto"></div>
       <div class="tabla-contenedor">
         <table>
@@ -439,11 +502,14 @@
 
     <!-- ========== PROBLEMA 3: INVENTARIO ========== -->
     <section id="vista-inventario" class="vista">
-      <h1>¿Qué material se está acabando?</h1>
+      <header class="cabecera-vista">
+        <h1>Inventario</h1>
+        <p class="subtitulo">¿Qué material se está acabando? Las filas en rojo están por debajo del mínimo.</p>
+      </header>
       <div class="tabla-contenedor">
         <table>
-          <thead><tr><th>Material</th><th>Stock</th><th>Mínimo</th><th>Días restantes</th><th></th></tr></thead>
-          <tbody id="tabla-materiales"><tr><td colspan="5" class="vacio">Contando cajas en el almacén…</td></tr></tbody>
+          <thead><tr><th>Material</th><th>Stock</th><th>Nivel</th><th>Mínimo</th><th>Días restantes</th><th></th></tr></thead>
+          <tbody id="tabla-materiales"><tr><td colspan="6" class="vacio">Contando cajas en el almacén…</td></tr></tbody>
         </table>
       </div>
       <p class="ayuda">«Días restantes» se calcula con lo que han consumido las salidas confirmadas de los últimos 30 días.</p>
@@ -466,6 +532,27 @@
       <div class="acciones">
         <button type="button" id="dlg-cancelar">Cancelar</button>
         <button type="submit" class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Inicio de sesión: un usuario por puesto. Las contraseñas solo las conoce el servidor. -->
+  <dialog id="dialogo-login" aria-labelledby="t-login">
+    <form id="form-login" method="dialog">
+      <h2 id="t-login">Iniciar sesión</h2>
+      <p class="ayuda">Flota, Partes, Salidas e Inventario son solo para el personal de la base.</p>
+      <label>Puesto
+        <select id="login-usuario" autocomplete="username">
+          <option value="jefatura">Jefatura</option>
+          <option value="taller">Taller</option>
+          <option value="almacen">Almacén</option>
+        </select>
+      </label>
+      <label>Contraseña<input type="password" id="login-clave" required maxlength="200" autocomplete="current-password"></label>
+      <div id="aviso-login" class="aviso error oculto" role="alert"></div>
+      <div class="acciones">
+        <button type="button" id="login-cancelar">Cancelar</button>
+        <button type="submit" class="primario">Entrar</button>
       </div>
     </form>
   </dialog>
