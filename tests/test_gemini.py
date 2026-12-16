@@ -67,3 +67,11 @@ def test_parte_respuesta_rara_lanza_error_controlado(monkeypatch, respuesta):
     _simular_gemini(monkeypatch, respuesta)
     with pytest.raises(gemini.IAError):
         gemini.extraer_parte("texto cualquiera")
+
+
+def test_el_prompt_pide_sintoma_tecnico_sin_inventar():
+    # El síntoma se redacta como un mecánico experto, pero la IA solo interpreta: no añade hechos
+    prompt = gemini.PROMPT_PARTE
+    assert "jefe de taller" in prompt and "vocabulario técnico" in prompt
+    assert "nunca añade hechos" in prompt
+    assert "{texto}" in prompt and "{sistemas}" in prompt

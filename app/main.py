@@ -54,6 +54,10 @@ def login(datos: Credenciales, request: Request, response: Response):
     ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
     if auth.bloqueado(ip):
         raise HTTPException(429, "Demasiados intentos. Espera unos minutos y vuelve a probar")
+    if datos.usuario in auth.USUARIOS and not auth.clave_de(datos.usuario):
+        # No es un fallo de quien escribe: falta configurar el servidor (.env o panel de Render)
+        raise HTTPException(503, f"El puesto «{datos.usuario}» aún no tiene contraseña en el servidor "
+                                 f"(falta CLAVE_{datos.usuario.upper()} en .env o en Render → Environment)")
     if not auth.comprobar(datos.usuario, datos.clave):
         auth.apuntar_fallo(ip)
         raise HTTPException(401, "Usuario o contraseña incorrectos")

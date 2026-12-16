@@ -25,13 +25,14 @@ _SECRETO = (os.getenv("SECRETO_SESION") or secrets.token_hex(32)).encode()
 
 def clave_de(usuario: str) -> str:
     """Contraseña configurada para el usuario, o cadena vacía si no la hay."""
-    return os.getenv(f"CLAVE_{usuario.upper()}", "")
+    return os.getenv(f"CLAVE_{usuario.upper()}", "").strip()
 
 
 def comprobar(usuario: str, clave: str) -> bool:
     esperada = clave_de(usuario) if usuario in USUARIOS else ""
     # compare_digest tarda lo mismo acierte o falle: no da pistas a quien prueba claves
-    return bool(esperada) and hmac.compare_digest(clave.encode(), esperada.encode())
+    # strip: al copiar la clave del .env es fácil arrastrar un espacio o un salto de línea
+    return bool(esperada) and hmac.compare_digest(clave.strip().encode(), esperada.encode())
 
 
 # Frenar a quien prueba contraseñas: tras 5 fallos desde una misma IP, 5 minutos de espera.

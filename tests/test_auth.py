@@ -33,13 +33,24 @@ def test_login_correcto_abre_la_sesion(anonimo):
 @pytest.mark.parametrize("usuario, clave", [
     ("taller", "mala"),
     ("jefatura", "clave-de-prueba-taller"),   # la clave de otro usuario no vale
-    ("almacen", ""),                          # sin contraseña configurada nadie entra
     ("admin", "lo-que-sea"),                  # usuario que no existe
 ])
 def test_login_incorrecto_da_401(anonimo, usuario, clave):
     r = anonimo.post("/api/login", json={"usuario": usuario, "clave": clave})
     assert r.status_code == 401
     assert anonimo.get("/api/sesion").status_code == 401
+
+
+def test_puesto_sin_clave_configurada_avisa_claro(anonimo):
+    r = anonimo.post("/api/login", json={"usuario": "almacen", "clave": "lo-que-sea"})
+    assert r.status_code == 503
+    assert "CLAVE_ALMACEN" in r.json()["detail"]
+    assert anonimo.get("/api/sesion").status_code == 401
+
+
+def test_los_espacios_al_copiar_la_clave_no_cuentan(anonimo):
+    r = anonimo.post("/api/login", json={"usuario": "taller", "clave": "  clave-de-prueba-taller\n"})
+    assert r.status_code == 200
 
 
 def test_logout_cierra_la_sesion(client):

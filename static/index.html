@@ -371,7 +371,7 @@
           <label>Sistema<select id="p-sistema" required><option value="">Elige…</option></select></label>
           <label>Gravedad<select id="p-gravedad" required><option value="">Elige…</option></select></label>
           <label class="casilla"><input type="checkbox" id="p-resuelto"> Ya está resuelto</label>
-          <label class="ancho">Síntoma<input id="p-sintoma" required minlength="3" maxlength="300"></label>
+          <label class="ancho">Síntoma<textarea id="p-sintoma" required minlength="3" maxlength="300" rows="3"></textarea></label>
           <label class="ancho">Acción realizada<input id="p-accion" maxlength="300" placeholder="Opcional"></label>
           <label>Firmado por<input id="p-autor" required minlength="2" maxlength="60" autocomplete="name"></label>
           <div class="resultado-estado">
@@ -548,7 +548,12 @@
           <option value="almacen">Almacén</option>
         </select>
       </label>
-      <label>Contraseña<input type="password" id="login-clave" required maxlength="200" autocomplete="current-password"></label>
+      <label for="login-clave">Contraseña</label>
+      <div class="campo-clave">
+        <input type="password" id="login-clave" required maxlength="200" autocomplete="current-password">
+        <button type="button" id="ver-clave" class="ver-clave" aria-pressed="false" aria-controls="login-clave">Mostrar</button>
+      </div>
+      <p id="aviso-mayus" class="aviso-mayus oculto">Bloq Mayús está activado</p>
       <div id="aviso-login" class="aviso error oculto" role="alert"></div>
       <div class="acciones">
         <button type="button" id="login-cancelar">Cancelar</button>
@@ -569,6 +574,47 @@
       </div>
     </form>
   </dialog>
+
+  <!-- Animación 3D al guardar (app.js, función celebrar). Es decorativa: el aviso de texto lo da #notificacion. -->
+  <div id="celebracion" class="celebracion" aria-hidden="true"></div>
+  <template id="tpl-celebracion">
+    <div class="cel-tarjeta">
+      <div class="cel-escenario">
+        <div class="cel-mundo">
+          <div class="cel-camion">
+            <div class="sombra-camion"></div>
+            <div class="solido chasis"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido caja-carga"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ab"></i></div>
+            <div class="solido cabina"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido bulto bulto-1"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido bulto bulto-2"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido bulto bulto-3"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="eje eje-1"><div class="rueda"></div></div>
+            <div class="eje eje-2"><div class="rueda"></div></div>
+            <div class="eje eje-3"><div class="rueda"></div></div>
+            <div class="eje eje-4"><div class="rueda"></div></div>
+            <i class="cel-haz"></i><i class="cel-destello"></i>
+            <div class="solido cel-baliza"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+          </div>
+          <div class="cel-nave">
+            <i class="n-explanada"></i><i class="n-luz"></i><i class="n-suelo"></i>
+            <i class="n-fondo"></i><i class="n-izq"></i><i class="n-frente">Taller 2</i>
+            <i class="n-pilar-a"></i><i class="n-pilar-b"></i><i class="n-persiana"></i>
+            <i class="n-dintel">Taller</i><i class="n-techo"></i>
+          </div>
+          <div class="cel-pale">
+            <div class="cel-tarima"></div>
+            <div class="solido cel-cubo cel-c1"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido cel-cubo cel-c2"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido cel-cubo cel-c3"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+          </div>
+          <div class="cel-hoja"><b>Parte</b></div>
+        </div>
+      </div>
+      <p class="cel-sello"></p>
+      <p class="cel-texto"></p>
+    </div>
+  </template>
 
   <div id="notificacion" class="notificacion" role="status"></div>
   <script src="app.js"></script>
