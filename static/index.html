@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Base Lista</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="marca">
+      <span class="marca-icono" aria-hidden="true">▲</span>
+      <div>
+        <strong>Base Lista</strong>
+        <small>Control de flota y salidas de ayuda</small>
+      </div>
+    </div>
+    <nav class="pestanas" role="tablist">
+      <button class="pestana activa" data-vista="flota" role="tab">Flota</button>
+      <button class="pestana" data-vista="partes" role="tab">Partes</button>
+      <button class="pestana" data-vista="salida" role="tab">Nueva salida</button>
+      <button class="pestana" data-vista="historial" role="tab">Salidas</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ========== PROBLEMA 1: FLOTA ========== -->
+    <section id="vista-flota" class="vista activa">
+      <h1>¿Con qué vehículos contamos ahora?</h1>
+      <div class="resumen" id="resumen">
+        <div class="tarjeta disponible"><span id="n-disponible">–</span><small>Disponibles</small></div>
+        <div class="tarjeta limitado"><span id="n-limitado">–</span><small>Limitados</small></div>
+        <div class="tarjeta taller"><span id="n-taller">–</span><small>En taller</small></div>
+        <div class="tarjeta dudoso"><span id="n-dudosos">–</span><small>Sin actualizar +3 días</small></div>
+      </div>
+
+      <div class="filtros">
+        <label>Estado
+          <select id="filtro-estado">
+            <option value="">Todos</option>
+            <option value="disponible">Disponible</option>
+            <option value="limitado">Limitado</option>
+            <option value="taller">En taller</option>
+          </select>
+        </label>
+        <label>Tipo
+          <select id="filtro-tipo">
+            <option value="">Todos</option>
+            <option value="furgoneta">Furgoneta</option>
+            <option value="todoterreno">Todoterreno</option>
+            <option value="camion_ligero">Camión ligero</option>
+            <option value="camion_pesado">Camión pesado</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr><th>Matrícula</th><th>Tipo</th><th>Carga</th><th>Estado</th><th>Nota</th><th>Actualizado</th><th></th></tr>
+          </thead>
+          <tbody id="tabla-vehiculos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== PROBLEMA 5: PARTES INTELIGENTES ========== -->
+    <section id="vista-partes" class="vista">
+      <h1>Partes de taller</h1>
+
+      <div class="paso">
+        <h2><span class="num">1</span> Escribe el parte como te salga</h2>
+        <textarea id="texto-parte" rows="3" maxlength="1500"
+          placeholder="Ej.: La BL-012 hace ruido al frenar, he mirado y las pastillas están gastadas, no la saquéis hasta cambiarlas."></textarea>
+        <button id="btn-interpretar-parte" class="primario">Ordenar con IA</button>
+        <p class="ayuda">La IA ordena el texto. El estado del vehículo lo fija una regla y tú lo confirmas.</p>
+      </div>
+
+      <div class="paso">
+        <h2><span class="num">2</span> Revisa y confirma</h2>
+        <div id="aviso-parte" class="aviso oculto"></div>
+        <ul id="dudas-parte" class="dudas"></ul>
+        <form id="form-parte" class="rejilla">
+          <label>Matrícula<input id="p-matricula" required maxlength="20" placeholder="BL-000"></label>
+          <label>Sistema<select id="p-sistema" required><option value="">Elige…</option></select></label>
+          <label>Gravedad<select id="p-gravedad" required><option value="">Elige…</option></select></label>
+          <label class="casilla"><input type="checkbox" id="p-resuelto"> Ya está resuelto</label>
+          <label class="ancho">Síntoma<input id="p-sintoma" required minlength="3" maxlength="300"></label>
+          <label class="ancho">Acción realizada<input id="p-accion" maxlength="300" placeholder="Opcional"></label>
+          <label>Firmado por<input id="p-autor" required minlength="2" maxlength="60"></label>
+          <div class="resultado-estado">
+            <small>El vehículo quedará:</small>
+            <span id="p-estado-resultante" class="estado">—</span>
+          </div>
+          <button type="submit" class="primario">Guardar parte</button>
+        </form>
+      </div>
+
+      <h2 class="titulo-lista">Últimos partes</h2>
+      <div class="filtros">
+        <label>Matrícula<input id="filtro-parte-matricula" maxlength="20" placeholder="Todas"></label>
+        <label>Sistema<select id="filtro-parte-sistema"><option value="">Todos</option></select></label>
+      </div>
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>Fecha</th><th>Vehículo</th><th>Sistema</th><th>Síntoma</th><th>Gravedad</th><th>Resultado</th><th>Firmado</th></tr></thead>
+          <tbody id="tabla-partes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== PROBLEMA 4: NUEVA SALIDA ========== -->
+    <section id="vista-salida" class="vista">
+      <h1>Preparar una salida</h1>
+
+      <div class="paso">
+        <h2><span class="num">1</span> Describe la misión</h2>
+        <textarea id="texto-mision" rows="3" maxlength="1000"
+          placeholder="Ej.: Hay que llevar ayuda a un pueblo inundado, unas 300 personas, para 3 días."></textarea>
+        <button id="btn-interpretar" class="primario">Interpretar con IA</button>
+        <p class="ayuda">La IA solo lee el texto. Revisa siempre los datos antes de calcular.</p>
+      </div>
+
+      <div class="paso">
+        <h2><span class="num">2</span> Revisa los datos</h2>
+        <div id="aviso-ia" class="aviso oculto"></div>
+        <ul id="dudas-ia" class="dudas"></ul>
+        <form id="form-mision" class="rejilla">
+          <label>Personas<input type="number" id="personas" min="1" max="100000" required></label>
+          <label>Días<input type="number" id="dias" min="1" max="60" required></label>
+          <label>Tipo de emergencia
+            <select id="tipo-emergencia" required>
+              <option value="">Elige…</option>
+              <option value="inundacion">Inundación</option>
+              <option value="incendio">Incendio</option>
+              <option value="terremoto">Terremoto</option>
+              <option value="otro">Otro</option>
+            </select>
+          </label>
+          <button type="submit" class="primario">Calcular plan</button>
+        </form>
+      </div>
+
+      <div class="paso oculto" id="paso-plan">
+        <h2><span class="num">3</span> Plan de carga</h2>
+        <div id="avisos-plan"></div>
+        <div class="tabla-contenedor">
+          <table>
+            <thead><tr><th>Material</th><th>Necesario</th><th>En almacén</th><th>A cargar</th><th>Falta</th></tr></thead>
+            <tbody id="tabla-plan"></tbody>
+          </table>
+        </div>
+        <p id="peso-total"></p>
+        <h3>Vehículos asignados</h3>
+        <ul id="lista-vehiculos-plan" class="chips"></ul>
+        <button id="btn-guardar" class="primario">Guardar salida</button>
+      </div>
+    </section>
+
+    <!-- ========== HISTORIAL ========== -->
+    <section id="vista-historial" class="vista">
+      <h1>Salidas preparadas</h1>
+      <div class="tabla-contenedor">
+        <table>
+          <thead><tr><th>Fecha</th><th>Misión</th><th>Personas</th><th>Días</th><th>Plan</th></tr></thead>
+          <tbody id="tabla-salidas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Diálogo para cambiar el estado de un vehículo -->
+  <dialog id="dialogo-estado">
+    <form id="form-estado" method="dialog">
+      <h2>Cambiar estado de <span id="dlg-matricula"></span></h2>
+      <label>Estado
+        <select id="dlg-estado">
+          <option value="disponible">Disponible</option>
+          <option value="limitado">Limitado</option>
+          <option value="taller">En taller</option>
+        </select>
+      </label>
+      <label>Nota<input id="dlg-nota" maxlength="300" placeholder="Opcional"></label>
+      <label>¿Quién lo actualiza?<input id="dlg-quien" required minlength="2" maxlength="60"></label>
+      <div class="acciones">
+        <button type="button" id="dlg-cancelar">Cancelar</button>
+        <button type="submit" class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="notificacion" class="notificacion" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+fastapi==0.168.1
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.10
+pydantic==2.13.5
+google-genai==3.10.0
+psycopg[binary]>=3.2
+# tests
+pytest==9.1.1
+httpx==0.29.0
