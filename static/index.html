@@ -243,24 +243,39 @@
       </section>
 
       <!-- Final: el camión cruza la pantalla al bajar -->
-      <div class="final">
-        <div class="carretera" aria-hidden="true">
-          <svg class="camion" viewBox="0 0 320 170">
-            <rect x="10" y="40" width="190" height="100" rx="6" fill="#4b5b37"/>
-            <path d="M200 70h58l38 34v36H200z" fill="#3d4d2c"/>
-            <path d="M212 80h40l26 24h-66z" fill="#c9d6c0" opacity=".85"/>
-            <rect x="24" y="54" width="52" height="40" rx="2" fill="#c8b07a"/>
-            <rect x="82" y="54" width="52" height="40" rx="2" fill="#d6c08a"/>
-            <rect x="140" y="54" width="46" height="40" rx="2" fill="#c8b07a"/>
-            <g stroke="#7a6a43" stroke-width="2"><path d="M24 74h52M82 74h52M140 74h46"/></g>
-            <text x="108" y="122" text-anchor="middle" class="placa">BL-001</text>
-            <circle cx="62" cy="142" r="18" fill="#1e2318"/><circle cx="62" cy="142" r="7" fill="#8c8f80"/>
-            <circle cx="250" cy="142" r="18" fill="#1e2318"/><circle cx="250" cy="142" r="7" fill="#8c8f80"/>
-          </svg>
+      <section class="carga" aria-labelledby="t-carga">
+        <div class="carga-fija">
+          <div class="carga-texto">
+            <h2 class="titulo-bloque" id="t-carga">¿Listos para salir?</h2>
+            <ol class="carga-pasos">
+              <li>Se carga lo que pide el plan</li>
+              <li>Se cierra la lona</li>
+              <li>BL-001, a la carretera</li>
+            </ol>
+            <button type="button" class="primario grande" data-ir="flota">Pasar revista a la flota</button>
+          </div>
+          <!-- Camión en 3D hecho solo con CSS: cada pieza es una caja de 6 caras (.solido) -->
+          <div class="escenario" aria-hidden="true">
+            <div class="mundo">
+              <div class="suelo"></div>
+              <div class="camion3d">
+                <div class="sombra-camion"></div>
+                <div class="solido chasis"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+                <div class="solido caja-carga"><i class="s-fr">BL-001 · Base Lista</i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ab"></i></div>
+                <div class="solido cabina"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+                <div class="solido bulto bulto-1"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar">Agua</i><i class="s-ab"></i></div>
+                <div class="solido bulto bulto-2"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar">Mantas</i><i class="s-ab"></i></div>
+                <div class="solido bulto bulto-3"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar">Botiquín</i><i class="s-ab"></i></div>
+                <div class="lona"></div>
+                <div class="eje eje-1"><div class="rueda"></div></div>
+                <div class="eje eje-2"><div class="rueda"></div></div>
+                <div class="eje eje-3"><div class="rueda"></div></div>
+                <div class="eje eje-4"><div class="rueda"></div></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <h2 class="titulo-bloque">¿Listos para salir?</h2>
-        <button type="button" class="primario grande" data-ir="flota">Pasar revista a la flota</button>
-      </div>
+      </section>
       <p class="pie">Datos inventados para la demo · Matrículas ficticias BL-000 · Hackathon Tecnara 2026</p>
     </section>
 

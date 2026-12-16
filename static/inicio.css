@@ -176,12 +176,82 @@
 .inclinable p { margin: 0; color: var(--suave); }
 .icono-grande { width: 40px; height: 40px; color: var(--oliva-medio); }
 
-/* Final */
-.final { text-align: center; padding: 56px 20px 8px; overflow-x: clip; }
-.carretera { border-bottom: 3px dashed #b9b29b; margin: 0 auto 28px; max-width: 900px; }
-.camion { display: block; width: 210px; margin: 0 auto -4px; filter: drop-shadow(0 10px 10px rgb(0 0 0 / .25)); }
-.placa { font: 700 18px var(--letra-rotulo); fill: var(--arena); letter-spacing: .12em; }
-.final .titulo-bloque { margin-bottom: 18px; }
+/* Final: camión en 3D hecho con CSS. Cada pieza es un .solido de 6 caras.
+   Medidas en px con variables: --an ancho (x), --al alto (y), --fo fondo (z), --x/--y/--z posición, --c color.
+   El suelo está en y = 0; lo que está encima tiene y negativa. */
+.carga { padding: 56px 40px 0; }
+.carga-fija { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
+.carga-texto .titulo-bloque { margin-bottom: 18px; }
+.carga-pasos { margin: 0 0 26px; padding-left: 1.3em; display: grid; gap: 10px; font: 600 1.15rem var(--letra-rotulo); }
+.carga-pasos li::marker { color: var(--acento); font-weight: 700; }
+.escenario {
+  position: relative; height: 540px; perspective: 1300px; overflow: clip;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);   /* la carretera se funde en los bordes */
+}
+.mundo { position: absolute; left: 50%; top: 66%; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-28deg); scale: 1.2 1.2 1.2; }
+.mundo > *, .camion3d > *, .eje { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.camion3d { transform-style: preserve-3d; }
+
+.suelo {
+  width: 1600px; height: 700px; margin: -350px 0 0 -800px; transform: rotateX(90deg);
+  background: linear-gradient(transparent 38%, #d8ccaa 38% 62%, transparent 62%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+.suelo::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 4px dashed rgb(255 255 255 / .7); }
+.sombra-camion {
+  width: 440px; height: 190px; margin: -95px 0 0 -220px; transform: translateY(-1px) rotateX(90deg);
+  background: radial-gradient(closest-side, rgb(30 35 24 / .45), transparent);
+}
+
+.solido {
+  width: var(--an); height: var(--al); margin: calc(var(--al) / -2) 0 0 calc(var(--an) / -2);
+  transform: translate3d(var(--x, 0px), var(--y, 0px), var(--z, 0px));
+}
+.solido > i { position: absolute; display: grid; place-items: center; background-color: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); font-style: normal; }
+.s-fr, .s-at { inset: 0; }
+.s-iz, .s-de { top: 0; height: var(--al); width: var(--fo); left: calc((var(--an) - var(--fo)) / 2); }
+.s-ar, .s-ab { left: 0; width: var(--an); height: var(--fo); top: calc((var(--al) - var(--fo)) / 2); }
+.s-fr { transform: translateZ(calc(var(--fo) / 2)); }
+.s-at { transform: rotateY(180deg) translateZ(calc(var(--fo) / 2)); }
+.s-iz { transform: rotateY(-90deg) translateZ(calc(var(--an) / 2)); }
+.s-de { transform: rotateY(90deg) translateZ(calc(var(--an) / 2)); }
+.s-ar { transform: rotateX(90deg) translateZ(calc(var(--al) / 2)); }
+.s-ab { transform: rotateX(-90deg) translateZ(calc(var(--al) / 2)); }
+/* Luz desde arriba a la derecha: cada cara se oscurece un poco distinto */
+.s-ar { background-image: linear-gradient(rgb(255 255 255 / .16), rgb(255 255 255 / .16)); }
+.s-de { background-image: linear-gradient(rgb(0 0 0 / .12), rgb(0 0 0 / .12)); }
+.s-iz, .s-at { background-image: linear-gradient(rgb(0 0 0 / .26), rgb(0 0 0 / .26)); }
+.s-ab { background-image: linear-gradient(rgb(0 0 0 / .45), rgb(0 0 0 / .45)); }
+
+.chasis { --an: 370px; --al: 16px; --fo: 112px; --y: -30px; --c: #23281c; }
+.caja-carga { --an: 250px; --al: 118px; --fo: 134px; --x: -55px; --y: -97px; --c: #4b5b37; }
+.caja-carga .s-fr { font: 700 15px var(--letra-rotulo); letter-spacing: .2em; text-transform: uppercase; color: var(--arena); }
+.cabina { --an: 96px; --al: 96px; --fo: 128px; --x: 128px; --y: -86px; --c: #3d4d2c; }
+.cabina .s-de { background: linear-gradient(#b9c7ae 10% 52%, var(--c) 52%); }   /* parabrisas */
+.cabina .s-fr::before, .cabina .s-at::before {                                   /* ventanillas */
+  content: ""; position: absolute; left: 14%; right: 14%; top: 12%; height: 38%; background: #a9b89e; border-radius: 3px;
+}
+.bulto { --an: 70px; --al: 100px; --fo: 100px; --y: -88px; --c: #d2bb84; }
+.bulto .s-ar { font: 700 12px var(--letra-rotulo); letter-spacing: .14em; text-transform: uppercase; color: #33280f; }
+.bulto-1 { --x: -133px; }
+.bulto-2 { --x: -55px; }
+.bulto-3 { --x: 23px; }
+.lona {
+  display: none; width: 254px; height: 138px; margin: -69px 0 0 -127px;
+  background: #5c6b45; box-shadow: inset 0 0 0 2px rgb(0 0 0 / .25); transform-origin: right center;
+  transform: translate3d(-55px, -157px, 0) rotateX(90deg);
+}
+.eje   { transform: translate3d(var(--x), -26px, var(--z)); }
+.eje-1 { --x: -120px; --z: 68px; }
+.eje-2 { --x: 120px;  --z: 68px; }
+.eje-3 { --x: -120px; --z: -68px; }
+.eje-4 { --x: 120px;  --z: -68px; }
+.rueda {
+  width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+  background: radial-gradient(circle, #9a9d8e 0 22%, transparent 23%),
+              conic-gradient(#1e2318 0 35deg, #3a4130 35deg 90deg, #1e2318 90deg 125deg, #3a4130 125deg 180deg,
+                             #1e2318 180deg 215deg, #3a4130 215deg 270deg, #1e2318 270deg 305deg, #3a4130 305deg);
+}
 .pie { text-align: center; color: var(--suave); font-size: .82rem; margin: 40px 0 0; }
 
 /* ---------- Móvil ---------- */
@@ -199,6 +269,10 @@
   .capitulo-texto { padding-top: 0; }
   .principio { grid-template-columns: 1fr; margin: 52px 16px 0; padding: 26px 22px; }
   .sello { width: 170px; font-size: 1.35rem; }
+  .carga { padding: 40px 20px 0; }
+  .carga-fija { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .escenario { height: 320px; }
+  .mundo { scale: .66 .66 .66; }
 }
 @media (max-width: 700px) {
   #vista-inicio { margin: -20px -14px 0; }
@@ -253,8 +327,26 @@
     .sello { animation: estampar linear both; animation-timeline: view(); animation-range: entry 30% cover 50%; }
     .caja-3d { animation: caja-girar linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
 
-    /* Final: el camión llega por la izquierda y aparca en el centro */
-    .camion { animation: conducir linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    /* Final: la escena se queda fija mientras bajas. La cámara gira alrededor del camión,
+       caen las cajas, se cierra la lona y el camión sale. Todo va con la línea de tiempo --carga. */
+    .carga { height: 360vh; view-timeline: --carga; }
+    .carga-fija { position: sticky; top: 0; height: 100svh; padding-top: 70px; }
+    @media (max-width: 800px) { .carga-fija { padding-top: 130px; align-content: start; } }
+    .mundo, .bulto, .lona, .camion3d, .rueda, .carga-pasos li {
+      animation-timeline: --carga; animation-fill-mode: both; animation-timing-function: linear;
+    }
+    .mundo { animation-name: orbitar; animation-range: contain 0% contain 70%; }
+    .bulto { animation-name: caer; animation-timing-function: ease-in; }
+    .bulto-1 { animation-range: contain 4% contain 16%; }
+    .bulto-2 { animation-range: contain 14% contain 26%; }
+    .bulto-3 { animation-range: contain 24% contain 36%; }
+    .lona { display: block; animation-name: cerrar-lona; animation-range: contain 40% contain 52%; }
+    .camion3d { animation-name: arrancar; animation-timing-function: ease-in; animation-range: contain 66% contain 96%; }
+    .rueda { animation-name: rodar; animation-timing-function: ease-in; animation-range: contain 66% contain 96%; }
+    .carga-pasos li { animation-name: resaltar; }
+    .carga-pasos li:nth-child(1) { animation-range: contain 2% contain 12%; }
+    .carga-pasos li:nth-child(2) { animation-range: contain 38% contain 48%; }
+    .carga-pasos li:nth-child(3) { animation-range: contain 62% contain 72%; }
   }
 }
 
@@ -279,4 +371,14 @@
   100% { transform: scale(1); opacity: 1; }
 }
 @keyframes caja-girar       { from { transform: rotateY(-50deg) translateZ(-60px); opacity: 0; } }
-@keyframes conducir         { from { transform: translateX(-70vw); } }
+@keyframes orbitar {
+  0%   { transform: rotateX(-48deg) rotateY(38deg); }
+  45%  { transform: rotateX(-30deg) rotateY(18deg); }
+  100% { transform: rotateX(-14deg) rotateY(-30deg); }
+}
+/* Sin opacity: animarla en un elemento 3D lo aplana. Las cajas caen desde fuera del escenario. */
+@keyframes caer { from { translate: 0 -760px 0; } }
+@keyframes cerrar-lona { from { transform: translate3d(-55px, -157px, 0) rotateX(90deg) scaleX(0); } }
+@keyframes arrancar    { to { translate: 1400px 0 0; } }
+@keyframes rodar       { to { transform: rotate(3000deg); } }
+@keyframes resaltar    { from { opacity: .3; } }
