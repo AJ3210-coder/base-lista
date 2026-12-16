@@ -548,7 +548,12 @@
           <option value="almacen">Almacén</option>
         </select>
       </label>
-      <label>Contraseña<input type="password" id="login-clave" required maxlength="200" autocomplete="current-password"></label>
+      <label for="login-clave">Contraseña</label>
+      <div class="campo-clave">
+        <input type="password" id="login-clave" required maxlength="200" autocomplete="current-password">
+        <button type="button" id="ver-clave" class="ver-clave" aria-pressed="false" aria-controls="login-clave">Mostrar</button>
+      </div>
+      <p id="aviso-mayus" class="aviso-mayus oculto">Bloq Mayús está activado</p>
       <div id="aviso-login" class="aviso error oculto" role="alert"></div>
       <div class="acciones">
         <button type="button" id="login-cancelar">Cancelar</button>

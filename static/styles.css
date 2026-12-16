@@ -183,6 +183,11 @@ dialog::backdrop { background: rgb(20 26 14 / .55); }
 dialog form { display: flex; flex-direction: column; gap: 12px; }
 dialog h2 { margin: 0; }
 dialog .ayuda { margin: 0; }
+/* Contraseña con botón «Mostrar» pegado al campo */
+.campo-clave { display: flex; margin-top: -8px; }
+.campo-clave input { flex: 1; min-width: 0; border-radius: var(--radio) 0 0 var(--radio); }
+.ver-clave { border-radius: 0 var(--radio) var(--radio) 0; margin-left: -1px; min-width: 88px; font-size: .85rem; }
+.aviso-mayus { margin: -6px 0 0; font-size: .85rem; font-weight: 600; color: var(--acento); }
 .acciones { display: flex; justify-content: flex-end; gap: 8px; }
 
 .notificacion {

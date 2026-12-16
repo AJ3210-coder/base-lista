@@ -157,11 +157,29 @@ function pintarSesion() {
   if (!usuario) $("#contador-alertas").classList.add("oculto");
 }
 
+const CLAVE_PUESTO = "base-lista-puesto";   // recuerda el último puesto (no la contraseña)
+
+function mostrarClave(ver) {
+  $("#login-clave").type = ver ? "text" : "password";
+  $("#ver-clave").textContent = ver ? "Ocultar" : "Mostrar";
+  $("#ver-clave").setAttribute("aria-pressed", ver);
+}
+$("#ver-clave").addEventListener("click", () => {
+  mostrarClave($("#login-clave").type === "password");
+  $("#login-clave").focus();
+});
+// Un fallo típico al teclear la contraseña: avisar si Bloq Mayús está activado
+$("#login-clave").addEventListener("keyup", (ev) =>
+  $("#aviso-mayus").classList.toggle("oculto", !ev.getModifierState?.("CapsLock")));
+
 function pedirLogin(vista) {
   vistaTrasLogin = vista;
   if ($("#dialogo-login").open) return;
   $("#aviso-login").classList.add("oculto");
   $("#login-clave").value = "";
+  $("#login-usuario").value = localStorage.getItem(CLAVE_PUESTO) || "jefatura";
+  mostrarClave(false);
+  $("#aviso-mayus").classList.add("oculto");
   $("#dialogo-login").showModal();
   $("#login-clave").focus();
 }
@@ -191,6 +209,7 @@ $("#form-login").addEventListener("submit", async (ev) => {
       body: JSON.stringify({ usuario: $("#login-usuario").value, clave: $("#login-clave").value }),
     });
     usuario = r.usuario;
+    localStorage.setItem(CLAVE_PUESTO, $("#login-usuario").value);
     $("#dialogo-login").close();
     alEntrar();
     notificar(`Sesión iniciada: ${NOMBRES_USUARIO[usuario]}`);
