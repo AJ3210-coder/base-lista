@@ -4,12 +4,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from . import auth
 from .db import get_db
 from .gemini import IAError, extraer_mision, extraer_parte
 from .models import Material, Parte, Salida, Vehiculo, ahora
@@ -28,6 +29,53 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Base Lista", lifespan=lifespan)
+
+# ---------- Inicio de sesión ----------
+# Sin sesión solo se puede usar la portada: la web estática, las cifras de Inicio y entrar/salir.
+API_PUBLICA = {"/api/resumen", "/api/login", "/api/logout", "/api/sesion"}
+
+
+@app.middleware("http")
+async def exigir_sesion(request: Request, call_next):
+    ruta = request.url.path
+    if ruta.startswith("/api/") and ruta not in API_PUBLICA and not auth.usuario_de(request):
+        return JSONResponse(status_code=401, content={"detail": "Inicia sesión para usar esta parte de la web"})
+    return await call_next(request)
+
+
+class Credenciales(BaseModel):
+    usuario: str = Field(..., max_length=20)
+    clave: str = Field(..., max_length=200)
+
+
+@app.post("/api/login")
+def login(datos: Credenciales, request: Request, response: Response):
+    # Detrás del proxy de Render todas las peticiones llegan de la misma IP: la real va en X-Forwarded-For
+    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
+    if auth.bloqueado(ip):
+        raise HTTPException(429, "Demasiados intentos. Espera unos minutos y vuelve a probar")
+    if not auth.comprobar(datos.usuario, datos.clave):
+        auth.apuntar_fallo(ip)
+        raise HTTPException(401, "Usuario o contraseña incorrectos")
+    response.set_cookie(
+        auth.COOKIE, auth.crear_pase(datos.usuario), max_age=auth.DURACION_S,
+        httponly=True, samesite="lax", secure=auth.es_https(request),
+    )
+    return {"usuario": datos.usuario}
+
+
+@app.post("/api/logout")
+def logout(response: Response):
+    response.delete_cookie(auth.COOKIE)
+    return {"ok": True}
+
+
+@app.get("/api/sesion")
+def sesion(request: Request):
+    usuario = auth.usuario_de(request)
+    if not usuario:
+        raise HTTPException(401, "Sin sesión")
+    return {"usuario": usuario}
 
 
 # ---------- Esquemas de entrada/salida ----------

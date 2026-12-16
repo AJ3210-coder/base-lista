@@ -4,6 +4,18 @@ Samuel construye estos endpoints y Alejandro los usa desde `static/app.js`.
 **La forma de las respuestas no se cambia sin avisar al otro.**
 Todos los errores devuelven `{"detail": "mensaje legible"}` con su código HTTP.
 
+## Inicio de sesión (todas las pantallas menos Inicio)
+
+Un usuario por puesto: `jefatura`, `taller` y `almacen`. Las contraseñas están en las variables
+de entorno `CLAVE_JEFATURA`, `CLAVE_TALLER` y `CLAVE_ALMACEN` (nunca en el código).
+La sesión va en una cookie `HttpOnly` firmada que dura 12 horas; la web no tiene que enviar nada a mano.
+
+- **Sin sesión, toda la API responde `401`** salvo `GET /api/resumen` (cifras de la portada) y estas tres:
+- `POST /api/login` — entrada `{"usuario": "taller", "clave": "..."}` → `200 {"usuario": "taller"}` y pone la cookie.
+  Usuario o contraseña mal → `401`. Tras 5 fallos desde la misma IP → `429` durante 5 minutos.
+- `POST /api/logout` → `200 {"ok": true}` y borra la cookie.
+- `GET /api/sesion` → `200 {"usuario": "taller"}` o `401` si no hay sesión.
+
 ## Ya existen (P1, P4, P5)
 
 | Método | Ruta | Para qué |
