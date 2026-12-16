@@ -61,6 +61,12 @@ async function api(ruta, opciones = {}) {
     if (lenta && --peticionesLentas === 0) $("#aviso-arranque").classList.add("oculto");
   }
   const datos = await resp.json().catch(() => ({}));
+  // Sesión caducada o cerrada: se vuelve a pedir el usuario (salvo en las propias llamadas de sesión)
+  if (resp.status === 401 && !["/api/login", "/api/sesion"].includes(ruta)) {
+    usuario = null;
+    pintarSesion();
+    pedirLogin(vistaActual === "inicio" ? null : vistaActual);
+  }
   if (!resp.ok) {
     const error = new Error(mensajeDeError(resp.status, datos));
     error.datos = datos;
@@ -87,6 +93,8 @@ const ORDEN_VISTAS = [...document.querySelectorAll(".pestana")].map((b) => b.dat
 let vistaActual = "inicio";
 
 function mostrarVista(vista) {
+  // Todo menos Inicio pide sesión: se abre el login y, al entrar, se sigue a donde ibas
+  if (vista !== "inicio" && !usuario) return pedirLogin(vista);
   const cambiar = () => {
     document.querySelectorAll(".pestana").forEach((b) => {
       const activa = b.dataset.vista === vista;
@@ -120,6 +128,72 @@ document.querySelectorAll(".pestana").forEach((boton) => {
 // Botones de la portada que llevan a otra sección
 document.querySelectorAll("[data-ir]").forEach((boton) => {
   boton.addEventListener("click", () => mostrarVista(boton.dataset.ir));
+});
+
+// ---------- Sesión ----------
+const NOMBRES_USUARIO = { jefatura: "Jefatura", taller: "Taller", almacen: "Almacén" };
+let usuario = null;          // puesto con sesión iniciada, o null
+let vistaTrasLogin = null;   // a dónde ir después de entrar
+
+function pintarSesion() {
+  // El nombre del puesto va aparte para poder ocultarlo en pantallas estrechas
+  $("#btn-sesion").innerHTML = usuario
+    ? `<span class="sesion-puesto">${esc(NOMBRES_USUARIO[usuario])} · </span>Salir` : "Entrar";
+  if (!usuario) $("#contador-alertas").classList.add("oculto");
+}
+
+function pedirLogin(vista) {
+  vistaTrasLogin = vista;
+  if ($("#dialogo-login").open) return;
+  $("#aviso-login").classList.add("oculto");
+  $("#login-clave").value = "";
+  $("#dialogo-login").showModal();
+  $("#login-clave").focus();
+}
+
+// Lo que necesita sesión se carga al entrar (y no antes, para no recibir 401)
+function alEntrar() {
+  pintarSesion();
+  cargarAlertas();
+  prepararFormularioPartes();
+}
+
+async function comprobarSesion() {
+  try {
+    usuario = (await api("/api/sesion")).usuario;
+    alEntrar();
+  } catch {
+    usuario = null;
+    pintarSesion();
+  }
+}
+
+$("#form-login").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await api("/api/login", {
+      method: "POST",
+      body: JSON.stringify({ usuario: $("#login-usuario").value, clave: $("#login-clave").value }),
+    });
+    usuario = r.usuario;
+    $("#dialogo-login").close();
+    alEntrar();
+    notificar(`Sesión iniciada: ${NOMBRES_USUARIO[usuario]}`);
+    if (vistaTrasLogin) mostrarVista(vistaTrasLogin);
+  } catch (e) {
+    avisoEn($("#aviso-login"), "error", e.message);
+    $("#login-clave").select();
+  }
+});
+$("#login-cancelar").addEventListener("click", () => $("#dialogo-login").close());
+
+$("#btn-sesion").addEventListener("click", async () => {
+  if (!usuario) return pedirLogin(null);
+  await api("/api/logout", { method: "POST" }).catch(() => {});
+  usuario = null;
+  pintarSesion();
+  mostrarVista("inicio");
+  notificar("Sesión cerrada");
 });
 
 // ---------- Inicio: cifras en vivo ----------
@@ -278,15 +352,24 @@ $("#tabla-vehiculos").addEventListener("click", (ev) => {
   $("#dlg-matricula").textContent = b.dataset.matricula;
   $("#dlg-estado").value = b.dataset.estado;
   $("#dlg-nota").value = "";
+  $("#dlg-quien").value = localStorage.getItem(CLAVE_FIRMA) ?? "";
   $("#dialogo-estado").showModal();
+  // «¿Quién lo actualiza?» es obligatorio: si está vacío, el cursor va directo ahí
+  if (!$("#dlg-quien").value) $("#dlg-quien").focus();
 });
 
 $("#dlg-cancelar").addEventListener("click", () => $("#dialogo-estado").close());
 
+// Quien firma se recuerda en este navegador para no escribirlo cada vez (cambio de estado, partes y reponer)
+const CLAVE_FIRMA = "base-lista-firma";
+const recordarFirma = (valor) => { if (valor.trim()) localStorage.setItem(CLAVE_FIRMA, valor.trim()); };
+["#p-autor", "#rep-autor"].forEach((s) => { $(s).value = localStorage.getItem(CLAVE_FIRMA) ?? ""; });
+
 $("#form-estado").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   try {
-    await api(`/api/vehiculos/${vehiculoEditando}/estado`, {
+    recordarFirma($("#dlg-quien").value);
+    const v = await api(`/api/vehiculos/${vehiculoEditando}/estado`, {
       method: "PATCH",
       body: JSON.stringify({
         estado: $("#dlg-estado").value,
@@ -295,8 +378,11 @@ $("#form-estado").addEventListener("submit", async (ev) => {
       }),
     });
     $("#dialogo-estado").close();
-    notificar("Estado actualizado");
-    cargarFlota();
+    await cargarFlota();
+    // Si el filtro activo ya no muestra el vehículo, se dice: si no, parece que no se ha guardado
+    const fila = $(`#tabla-vehiculos button[data-id="${Number(v.id)}"]`)?.closest("tr");
+    notificar(`Guardado: ${v.matricula} ahora está «${ESTADOS[v.estado]}»${fila ? "" : ". No aparece con el filtro actual"}`);
+    fila?.classList.add("recien-guardada");
   } catch (e) {
     notificar(`No se pudo guardar: ${e.message}`);
   }
@@ -310,14 +396,18 @@ const SISTEMAS = {
 };
 let origenParte = "manual";
 
+let opcionesCargadas = false;  // se rellenan una sola vez, al iniciar sesión
+
 async function prepararFormularioPartes() {
+  if (opcionesCargadas) return;
   try {
     const op = await api("/api/partes/opciones");
     const opcionesSistema = op.sistemas.map((s) => `<option value="${esc(s)}">${SISTEMAS[s] ?? esc(s)}</option>`).join("");
     $("#p-sistema").insertAdjacentHTML("beforeend", opcionesSistema);
     $("#filtro-parte-sistema").insertAdjacentHTML("beforeend", opcionesSistema);
     $("#p-gravedad").insertAdjacentHTML("beforeend", Object.entries(op.gravedades)
-      .map(([g, txt]) => `<option value="${g}">${g[0].toUpperCase() + g.slice(1)} · ${esc(txt)}</option>`).join(""));
+      .map(([g, txt]) => `<option value="${esc(g)}">${esc(g[0].toUpperCase() + g.slice(1))} · ${esc(txt)}</option>`).join(""));
+    opcionesCargadas = true;
   } catch (e) {
     notificar(`No se pudieron cargar las opciones: ${e.message}`);
   }
@@ -417,6 +507,7 @@ $("#form-parte").addEventListener("submit", async (ev) => {
       }),
     });
     notificar(`Parte guardado: ${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`);
+    recordarFirma($("#p-autor").value);
     const autor = $("#p-autor").value;
     $("#form-parte").reset();
     $("#p-autor").value = autor;
@@ -454,7 +545,6 @@ async function cargarPartes() {
 }
 $("#filtro-parte-sistema").addEventListener("change", cargarPartes);
 $("#filtro-parte-matricula").addEventListener("change", cargarPartes);
-prepararFormularioPartes();
 
 // ---------- Problema 4: nueva salida ----------
 const NOMBRES_DATO = { personas: "personas", dias: "días", tipo_emergencia: "tipo de emergencia" };
@@ -692,6 +782,7 @@ $("#form-reponer").addEventListener("submit", async (ev) => {
       body: JSON.stringify({ cantidad: Number($("#rep-cantidad").value), autor: $("#rep-autor").value.trim() }),
     });
     $("#dialogo-reponer").close();
+    recordarFirma($("#rep-autor").value);
     notificar(`${m.nombre}: ahora hay ${m.stock.toLocaleString("es-ES")} ${m.unidad}`);
     cargarInventario();
   } catch (e) {
@@ -702,4 +793,4 @@ $("#form-reponer").addEventListener("submit", async (ev) => {
 });
 
 cargarInicio();
-cargarAlertas();
+comprobarSesion();

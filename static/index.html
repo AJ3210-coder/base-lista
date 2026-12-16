@@ -33,6 +33,8 @@
     </div>
     <!-- Navegación entre vistas: es navegación, no un widget de pestañas, por eso usa aria-current -->
     <button type="button" id="contador-alertas" class="contador-alertas oculto" data-ir="flota"></button>
+    <!-- Sesión: «Entrar» sin sesión; «Taller · Salir» con ella (app.js, pintarSesion) -->
+    <button type="button" id="btn-sesion" class="btn-sesion">Entrar</button>
     <nav class="pestanas" aria-label="Secciones">
       <button type="button" class="pestana activa" data-vista="inicio" aria-current="page"><svg aria-hidden="true"><use href="#i-inicio"/></svg>Inicio</button>
       <button type="button" class="pestana" data-vista="flota"><svg aria-hidden="true"><use href="#i-flota"/></svg>Flota</button>
@@ -530,6 +532,27 @@
       <div class="acciones">
         <button type="button" id="dlg-cancelar">Cancelar</button>
         <button type="submit" class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Inicio de sesión: un usuario por puesto. Las contraseñas solo las conoce el servidor. -->
+  <dialog id="dialogo-login" aria-labelledby="t-login">
+    <form id="form-login" method="dialog">
+      <h2 id="t-login">Iniciar sesión</h2>
+      <p class="ayuda">Flota, Partes, Salidas e Inventario son solo para el personal de la base.</p>
+      <label>Puesto
+        <select id="login-usuario" autocomplete="username">
+          <option value="jefatura">Jefatura</option>
+          <option value="taller">Taller</option>
+          <option value="almacen">Almacén</option>
+        </select>
+      </label>
+      <label>Contraseña<input type="password" id="login-clave" required maxlength="200" autocomplete="current-password"></label>
+      <div id="aviso-login" class="aviso error oculto" role="alert"></div>
+      <div class="acciones">
+        <button type="button" id="login-cancelar">Cancelar</button>
+        <button type="submit" class="primario">Entrar</button>
       </div>
     </form>
   </dialog>

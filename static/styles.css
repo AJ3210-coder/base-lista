@@ -40,8 +40,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.
 /* ---------- Cabecera y navegación ---------- */
 .cabecera {
   position: sticky; top: 0; z-index: 10; view-transition-name: cabecera;  /* no se mueve al cambiar de vista */
-  display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap;
-  background: var(--oliva); color: var(--arena); padding: 10px 28px;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap;
+  background: var(--oliva); color: var(--arena); padding: 10px 24px;
   border-bottom: 4px solid var(--baliza);
 }
 .marca { display: flex; align-items: center; gap: 12px; }
@@ -56,8 +56,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.
 .pestana {
   flex: none; display: inline-flex; align-items: center; gap: 7px; scroll-snap-align: start;
   position: relative; background: transparent; color: var(--arena-suave); border: 0;
-  padding: 10px 12px; border-radius: 4px; cursor: pointer;
-  font: 600 .85rem var(--letra-rotulo); text-transform: uppercase; letter-spacing: .08em;
+  padding: 10px 9px; border-radius: 4px; cursor: pointer;
+  font: 600 .85rem var(--letra-rotulo); text-transform: uppercase; letter-spacing: .05em;
 }
 .pestana svg { width: 18px; height: 18px; }
 .pestana:hover { color: #fff; background: rgb(255 255 255 / .07); }
@@ -145,6 +145,8 @@ th {
 }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: #f4f1e6; }
+/* Fila recién guardada: se resalta para que se vea qué ha cambiado */
+tr.recien-guardada td { background: var(--ok-fondo); }
 td.falta { color: var(--mal); font-weight: 700; }
 td button { min-height: 0; padding: 5px 12px; font-size: .85rem; }  /* filas compactas en las tablas */
 td.vacio { color: var(--suave); text-align: center; padding: 28px 12px; font-style: italic; }
@@ -179,6 +181,8 @@ td.vacio { color: var(--suave); text-align: center; padding: 28px 12px; font-sty
 dialog { border: 0; border-radius: var(--radio); padding: 24px; width: min(420px, 92vw); background: var(--superficie); color: var(--texto); }
 dialog::backdrop { background: rgb(20 26 14 / .55); }
 dialog form { display: flex; flex-direction: column; gap: 12px; }
+dialog h2 { margin: 0; }
+dialog .ayuda { margin: 0; }
 .acciones { display: flex; justify-content: flex-end; gap: 8px; }
 
 .notificacion {
@@ -295,6 +299,13 @@ button.tarjeta[aria-pressed="true"] { outline: 3px solid var(--oliva-medio); out
   background: var(--baliza); color: var(--texto); font: 700 .8rem var(--letra-rotulo); letter-spacing: .06em;
 }
 .contador-alertas:hover { background: #f0c64a; }
+/* Botón de sesión en la cabecera */
+.btn-sesion {
+  min-height: 0; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--arena-suave);
+  background: transparent; color: var(--arena); font: 700 .8rem var(--letra-rotulo); letter-spacing: .06em; white-space: nowrap;
+}
+.btn-sesion:hover { background: rgb(255 255 255 / .08); border-color: var(--arena); }
+.contador-alertas.oculto + .btn-sesion { margin-left: auto; }
 
 /* Partes: campo rellenado por la IA (fondo suave + etiqueta «IA») */
 .rejilla label { position: relative; }
@@ -343,7 +354,9 @@ tr.bajo-minimo .nivel::before { background: var(--mal); }
   .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alerta { display: block; }
   .alerta::before { margin-right: 8px; }
-  .marca small { display: none; }
+  .marca small, .sesion-puesto { display: none; }
+  .marca strong { white-space: nowrap; }
+  .marca-icono { width: 28px; height: 28px; }
   .contador-alertas { white-space: nowrap; }
   .alerta strong { white-space: nowrap; }
   .alerta-ir { display: block; padding: 4px 0 0; }
@@ -406,6 +419,7 @@ tr.bajo-minimo .nivel::before { background: var(--mal); }
 
   .capacidad-relleno { transition: transform .7s ease-out; }
   label.rellenado-ia::after { animation: etiqueta-aparecer .35s ease-out; }
+  tr.recien-guardada td { animation: resaltar-fila 2.5s ease-out both; }
 }
 @keyframes etiqueta-aparecer { from { transform: scale(2); opacity: 0; } }
 @keyframes salir-izquierda  { to   { transform: translateX(-48px); opacity: 0; } }
@@ -413,6 +427,7 @@ tr.bajo-minimo .nivel::before { background: var(--mal); }
 @keyframes salir-derecha    { to   { transform: translateX(48px); opacity: 0; } }
 @keyframes entrar-izquierda { from { transform: translateX(-48px); opacity: 0; } }
 @keyframes girar            { to { rotate: 1turn; } }
+@keyframes resaltar-fila    { 70% { background: var(--ok-fondo); } to { background: transparent; } }
 @keyframes balanceo {
   from { transform: rotateX(-42deg) rotateY(-40deg); }
   to   { transform: rotateX(-36deg) rotateY(-16deg); }

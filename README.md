@@ -77,11 +77,15 @@ uvicorn app.main:app --reload --env-file .env   # --env-file: así lee las clave
 ```
 
 Abrir http://localhost:8000. La primera vez se cargan solos los datos de prueba (inventados).
+**Inicio** se ve sin contraseña; para Flota, Partes, Nueva salida, Salidas e Inventario hay que entrar con un
+usuario por puesto (`jefatura`, `taller` o `almacen`) y su contraseña, que se pone en el `.env`.
 Sin clave de Gemini la app funciona igual, pero el paso «Interpretar con IA» pasa a modo manual.
 
 **Claves necesarias** (nunca en el repositorio):
 - `GEMINI_API_KEY`: clave de Gemini del equipo.
 - `GEMINI_MODEL`: nombre del modelo en Google AI Studio.
+- `CLAVE_JEFATURA`, `CLAVE_TALLER`, `CLAVE_ALMACEN`: contraseña de cada usuario. Si falta una, ese usuario no puede entrar.
+- `SECRETO_SESION` (opcional): firma de las sesiones. Render la genera sola.
 - `DATABASE_URL`: solo en producción (Render la pone sola).
 
 **Tests:** `python -m pytest`
@@ -89,7 +93,7 @@ Sin clave de Gemini la app funciona igual, pero el paso «Interpretar con IA» p
 **Despliegue en Render** (servicio web + PostgreSQL gratis, descritos en `render.yaml`):
 1. Render → **New → Blueprint** → elegir este repositorio, rama `main`.
 2. Render crea la web `base-lista` y la base de datos `base-lista-db`; `DATABASE_URL` se rellena sola.
-3. En el servicio `base-lista` → **Environment**: escribir `GEMINI_API_KEY` y `GEMINI_MODEL` (nunca en el código).
+3. En el servicio `base-lista` → **Environment**: escribir `GEMINI_API_KEY`, `GEMINI_MODEL`, `CLAVE_JEFATURA`, `CLAVE_TALLER` y `CLAVE_ALMACEN` (nunca en el código).
 4. Con **Auto-Deploy** activado, cada PR que se une a `main` se publica solo.
 
 ## 4. Cómo está hecho
