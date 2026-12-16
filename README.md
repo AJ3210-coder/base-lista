@@ -62,7 +62,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
    ![Inventario](docs/capturas/inventario.png)
 
-Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, transiciones entre secciones y animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, navegación abajo en el móvil y sin librerías externas. Si el servidor gratuito está arrancando o la IA no responde, la web lo explica y deja seguir a mano.
+Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, transiciones entre secciones y animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, navegación abajo en el móvil y sin librerías externas. Al guardar aparece una escena 3D corta: con un parte, el camión entra marcha atrás al taller y se cierra la persiana; con una carga, las cajas suben al camión y sale. Si el servidor gratuito está arrancando o la IA no responde, la web lo explica y deja seguir a mano.
 
 ## 3. Instalación
 

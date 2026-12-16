@@ -18,17 +18,17 @@ function esc(texto) {
 
 // Animación 3D al guardar: tipo = estado | carga | reponer | parte. Es solo decoración:
 // el texto lo anuncia notificar(). Con movimiento reducido no se muestra.
-const SELLOS = { estado: "Actualizado", carga: "Cargada", reponer: "Repuesto", parte: "Archivado" };
+const SELLOS = { estado: "Actualizado", carga: "Cargada", reponer: "Repuesto", parte: "Archivado", taller: "Revisado" };
 let relojCelebracion;
-function celebrar(tipo, texto) {
+function celebrar(tipo, texto, sello = SELLOS[tipo]) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const cont = $("#celebracion");
   cont.replaceChildren($("#tpl-celebracion").content.cloneNode(true));  // copia nueva: la animación empieza de cero
   cont.className = `celebracion celebra-${tipo}`;
-  cont.querySelector(".cel-sello").textContent = SELLOS[tipo];
+  cont.querySelector(".cel-sello").textContent = sello;
   cont.querySelector(".cel-texto").textContent = texto;
   clearTimeout(relojCelebracion);
-  relojCelebracion = setTimeout(() => cont.replaceChildren(), 2900);
+  relojCelebracion = setTimeout(() => cont.replaceChildren(), tipo === "taller" ? 3700 : 2900);
 }
 
 function notificar(mensaje) {
@@ -543,7 +543,8 @@ $("#form-parte").addEventListener("submit", async (ev) => {
     });
     notificar(`Parte guardado: ${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`);
     recordarFirma($("#p-autor").value);
-    celebrar("parte", `${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`);
+    celebrar("taller", `${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`,
+      r.vehiculo.estado === "taller" ? "En taller" : "Revisado");
     const autor = $("#p-autor").value;
     $("#form-parte").reset();
     $("#p-autor").value = autor;
