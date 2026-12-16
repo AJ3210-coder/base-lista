@@ -1,33 +1,22 @@
-# Issues del proyecto (en orden)
+# Issues del proyecto
 
-Crear cada una en GitHub (o con `scripts/crear_issues.sh`) y asignarla a su responsable.
-Cada issue → una rama `issue-N-...` → un PR revisado por otra persona.
+Crear con `scripts/crear_issues.sh` (o a mano en GitHub). Cada issue → una rama
+`issue-N-descripcion` → un PR revisado por la otra persona. Reparto y calendario en
+[`REPARTO.md`](REPARTO.md); API entre las dos partes en [`CONTRATO_API.md`](CONTRATO_API.md).
 
-## Miércoles 16/12
-
-| # | Título | Responsable | Problema |
-|---|---|---|---|
-| 1 | Esqueleto del proyecto: FastAPI, BD, datos de prueba, CI | Samuel | Base |
-| 2 | Panel de flota: resumen, filtros y cambio de estado | Alejandro | P1 |
-| 3 | Cálculo del plan de carga con tests | Samuel | P4 |
-| 4 | Integración con Gemini: interpretar misión + modo manual | Francesca | P4 |
-| 5 | Pantalla «Nueva salida» completa | Alejandro | P4 |
-| 6 | Desplegar en Render con PostgreSQL y clave en el panel | Alejandro | Entrega |
-| 7 | Buscar fuente de los ratios y citarla en el README | Francesca | P4 |
-| 8 | Partes inteligentes: texto libre → parte ordenado con Gemini → actualiza el estado | Francesca + Samuel | P5 + P1 |
-
-## Jueves 17/12 (antes de las 14:00)
-
-| # | Título | Responsable | Problema |
-|---|---|---|---|
-| 9 | Probar los partes con Gemini real: 10 partes de prueba escritos de formas distintas | Francesca | P5 |
-| 10 | Confirmar salida descuenta stock + aviso de stock mínimo | Samuel | P3 |
-| 11 | Pulir diseño y mensajes de error | Alejandro | Producto |
-| 12 | README completo con capturas | Francesca | Documentación |
-| 13 | Medir tiempo de preparar una salida y de actualizar un vehículo (para la presentación) | Todo el equipo | Negocio |
-| 14 | `git tag congelado` + correo de entrega | Samuel | Entrega |
-
-## Solo si sobra tiempo
-| # | Título | Problema |
-|---|---|---|
-| 15 | Alertas de mantenimiento por reglas usando los partes (km, mismo sistema repetido) | P2 |
+| # | Título | Responsable | Día | Problema |
+|---|---|---|---|---|
+| 1 | Esqueleto: flota, partes inteligentes y salidas | Samuel (revisa Alejandro) | Mié | P1 P4 P5 |
+| 2 | Endpoints nuevos del contrato con datos fijos | Samuel | Mié | P3 P2 |
+| 3 | Desplegar en Render con PostgreSQL y claves en el panel | Alejandro | Mié | Entrega |
+| 4 | Probar Gemini real (10 partes, 5 misiones) y ajustar prompts | Samuel | Mié | P4 P5 |
+| 5 | Pantalla Inventario: stock, mínimo, días restantes y reponer | Alejandro | Mié | P3 |
+| 6 | Botón «Confirmar salida» y aviso de stock bajo | Alejandro | Mié | P3 |
+| 7 | Lógica real de stock: confirmar, reponer, días restantes + tests | Samuel | Mié | P3 |
+| 8 | Alertas de mantenimiento en la pantalla Flota | Alejandro | Jue | P2 |
+| 9 | Reglas de alertas de mantenimiento (`app/alertas.py`) + tests | Samuel | Jue | P2 |
+| 10 | Diseño para móvil y mensajes de error | Alejandro | Jue | Producto |
+| 11 | Fuente de los ratios y README sección 4 | Samuel | Jue | P4 · Docs |
+| 12 | README secciones 2 y 3 con capturas | Alejandro | Jue | Docs |
+| 13 | Comprobar instalación desde cero y tests en verde | Samuel | Jue | Entrega |
+| 14 | Medir tiempos, README 1-5-6, `git tag congelado` y correo | Los dos | Jue | Entrega |

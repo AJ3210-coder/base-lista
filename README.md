@@ -91,9 +91,10 @@ static/ (HTML+CSS+JS) ──fetch──► FastAPI (app/main.py)
 
 | Persona | Rol | Qué ha hecho |
 |---|---|---|
-| Samuel | Backend y tests | _[completar]_ |
-| Alejandro | Frontend y despliegue | _[completar]_ |
-| Francesca | IA, documentación y presentación | _[completar]_ |
+| Samuel | Backend, IA (Gemini), reglas y tests | _[completar]_ |
+| Alejandro | Frontend, diseño y despliegue | _[completar]_ |
+
+Reparto detallado en [`docs/REPARTO.md`](docs/REPARTO.md).
 
 Decisiones importantes: _[completar]_
 
