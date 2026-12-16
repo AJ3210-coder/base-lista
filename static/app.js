@@ -16,6 +16,21 @@ function esc(texto) {
   return div.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
+// Animación 3D al guardar: tipo = estado | carga | reponer | parte. Es solo decoración:
+// el texto lo anuncia notificar(). Con movimiento reducido no se muestra.
+const SELLOS = { estado: "Actualizado", carga: "Cargada", reponer: "Repuesto", parte: "Archivado" };
+let relojCelebracion;
+function celebrar(tipo, texto) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cont = $("#celebracion");
+  cont.replaceChildren($("#tpl-celebracion").content.cloneNode(true));  // copia nueva: la animación empieza de cero
+  cont.className = `celebracion celebra-${tipo}`;
+  cont.querySelector(".cel-sello").textContent = SELLOS[tipo];
+  cont.querySelector(".cel-texto").textContent = texto;
+  clearTimeout(relojCelebracion);
+  relojCelebracion = setTimeout(() => cont.replaceChildren(), 2900);
+}
+
 function notificar(mensaje) {
   const n = $("#notificacion");
   n.textContent = mensaje;
@@ -383,6 +398,7 @@ $("#form-estado").addEventListener("submit", async (ev) => {
     const fila = $(`#tabla-vehiculos button[data-id="${Number(v.id)}"]`)?.closest("tr");
     notificar(`Guardado: ${v.matricula} ahora está «${ESTADOS[v.estado]}»${fila ? "" : ". No aparece con el filtro actual"}`);
     fila?.classList.add("recien-guardada");
+    celebrar("estado", `${v.matricula} → ${ESTADOS[v.estado]}`);
   } catch (e) {
     notificar(`No se pudo guardar: ${e.message}`);
   }
@@ -508,6 +524,7 @@ $("#form-parte").addEventListener("submit", async (ev) => {
     });
     notificar(`Parte guardado: ${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`);
     recordarFirma($("#p-autor").value);
+    celebrar("parte", `${r.vehiculo.matricula} queda «${ESTADOS[r.vehiculo.estado]}»`);
     const autor = $("#p-autor").value;
     $("#form-parte").reset();
     $("#p-autor").value = autor;
@@ -666,6 +683,7 @@ $("#btn-guardar").addEventListener("click", async () => {
   try {
     const r = await api("/api/salidas", { method: "POST", body: JSON.stringify(datosMision()) });
     notificar(`Salida n.º ${r.id} guardada`);
+    celebrar("parte", `Salida n.º ${r.id} guardada`);
     // Guardar no es cargar el camión: confirmar (y descontar stock) es un segundo paso
     salidaGuardada = r.id;
     marcarPaso(3);
@@ -691,6 +709,7 @@ async function confirmarSalida(id, aviso) {
       ? `Salida n.º ${id} confirmada y stock descontado. Han quedado bajo mínimo: ${bajos.join(", ")}. Conviene reponerlos.`
       : `Salida n.º ${id} confirmada y stock descontado. Todo el material sigue por encima del mínimo.`);
     cargarAlertas();
+    celebrar("carga", `Salida n.º ${id} cargada y en marcha`);
     return true;
   } catch (e) {
     avisoEn(aviso, "error", noDisponible(e)
@@ -783,6 +802,7 @@ $("#form-reponer").addEventListener("submit", async (ev) => {
     });
     $("#dialogo-reponer").close();
     recordarFirma($("#rep-autor").value);
+    celebrar("reponer", `${m.nombre}: ${m.stock.toLocaleString("es-ES")} ${m.unidad}`);
     notificar(`${m.nombre}: ahora hay ${m.stock.toLocaleString("es-ES")} ${m.unidad}`);
     cargarInventario();
   } catch (e) {

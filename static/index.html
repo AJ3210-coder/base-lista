@@ -570,6 +570,39 @@
     </form>
   </dialog>
 
+  <!-- Animación 3D al guardar (app.js, función celebrar). Es decorativa: el aviso de texto lo da #notificacion. -->
+  <div id="celebracion" class="celebracion" aria-hidden="true"></div>
+  <template id="tpl-celebracion">
+    <div class="cel-tarjeta">
+      <div class="cel-escenario">
+        <div class="cel-mundo">
+          <div class="cel-camion">
+            <div class="sombra-camion"></div>
+            <div class="solido chasis"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido caja-carga"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ab"></i></div>
+            <div class="solido cabina"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido bulto bulto-1"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido bulto bulto-2"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido bulto bulto-3"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="eje eje-1"><div class="rueda"></div></div>
+            <div class="eje eje-2"><div class="rueda"></div></div>
+            <div class="eje eje-3"><div class="rueda"></div></div>
+            <div class="eje eje-4"><div class="rueda"></div></div>
+          </div>
+          <div class="cel-pale">
+            <div class="cel-tarima"></div>
+            <div class="solido cel-cubo cel-c1"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido cel-cubo cel-c2"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+            <div class="solido cel-cubo cel-c3"><i class="s-fr"></i><i class="s-at"></i><i class="s-iz"></i><i class="s-de"></i><i class="s-ar"></i><i class="s-ab"></i></div>
+          </div>
+          <div class="cel-hoja"><b>Parte</b></div>
+        </div>
+      </div>
+      <p class="cel-sello"></p>
+      <p class="cel-texto"></p>
+    </div>
+  </template>
+
   <div id="notificacion" class="notificacion" role="status"></div>
   <script src="app.js"></script>
 </body>
