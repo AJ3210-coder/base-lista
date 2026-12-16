@@ -261,14 +261,14 @@ $("#form-estado").addEventListener("submit", async (ev) => {
 const SISTEMAS = {
   motor: "Motor", frenos: "Frenos", neumaticos: "Neumáticos", electrico: "Eléctrico",
   transmision: "Transmisión", suspension: "Suspensión", carroceria: "Carrocería",
-  climatizacion: "Climatización", otro: "Otro",
+  climatizacion: "Climatización", direccion: "Dirección", otro: "Otro",
 };
 let origenParte = "manual";
 
 async function prepararFormularioPartes() {
   try {
     const op = await api("/api/partes/opciones");
-    const opcionesSistema = op.sistemas.map((s) => `<option value="${s}">${SISTEMAS[s] ?? s}</option>`).join("");
+    const opcionesSistema = op.sistemas.map((s) => `<option value="${esc(s)}">${SISTEMAS[s] ?? esc(s)}</option>`).join("");
     $("#p-sistema").insertAdjacentHTML("beforeend", opcionesSistema);
     $("#filtro-parte-sistema").insertAdjacentHTML("beforeend", opcionesSistema);
     $("#p-gravedad").insertAdjacentHTML("beforeend", Object.entries(op.gravedades)
