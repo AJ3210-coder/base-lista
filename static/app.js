@@ -12,7 +12,8 @@ const $ = (sel) => document.querySelector(sel);
 function esc(texto) {
   const div = document.createElement("div");
   div.textContent = texto ?? "";
-  return div.innerHTML;
+  // innerHTML no escapa las comillas, y esc también se usa dentro de atributos (title="...").
+  return div.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
 function notificar(mensaje) {

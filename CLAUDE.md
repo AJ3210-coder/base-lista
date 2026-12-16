@@ -30,6 +30,12 @@ Siguientes, por orden: P3 (material que se acaba), P2 (averías).
 9. Escapar siempre el texto que viene del usuario antes de meterlo en HTML (función `esc` en `app.js`).
 10. Al terminar un cambio: ejecutar `python -m pytest` y actualizar el README si cambia algo visible.
 
+## Reparto (para trabajar en paralelo sin conflictos)
+- **Alejandro:** solo `static/`, `render.yaml` y las secciones 2 y 3 del README.
+- **Samuel:** solo `app/`, `tests/`, `requirements.txt` y la sección 4 del README.
+- La API que une las dos partes está en `docs/CONTRATO_API.md`. No se cambia sin avisar al otro.
+- Si una tarea obliga a tocar la parte del otro, se dice en la issue antes de empezar.
+
 ## Comandos
 ```bash
 pip install -r requirements.txt
