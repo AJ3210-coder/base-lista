@@ -39,7 +39,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.
 
 /* ---------- Cabecera y navegación ---------- */
 .cabecera {
-  position: sticky; top: 0; z-index: 10;
+  position: sticky; top: 0; z-index: 10; view-transition-name: cabecera;  /* no se mueve al cambiar de vista */
   display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap;
   background: var(--oliva); color: var(--arena); padding: 10px 28px;
   border-bottom: 4px solid var(--baliza);
@@ -83,9 +83,13 @@ body { margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.
 /* ---------- Estructura ---------- */
 main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
 h1, h2, h3, .titulo-bloque { font-family: var(--letra-rotulo); letter-spacing: .02em; }
-h1 { font-size: 1.7rem; margin: 0 0 20px; text-transform: uppercase; letter-spacing: .06em; }
-h2 { font-size: 1.1rem; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
-h3 { font-size: 1rem; margin: 18px 0 8px; }
+h1 { font-size: clamp(2rem, 3.6vw, 2.6rem); line-height: 1.1; margin: 0; letter-spacing: .03em; }
+h2 { font-size: 1.6rem; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+h3 { font-size: 1.25rem; margin: 18px 0 8px; }
+
+/* Cabecera de cada vista: título, una frase de qué hace y una línea que la separa del contenido */
+.cabecera-vista { margin: 0 0 24px; padding-bottom: 18px; border-bottom: 1px solid var(--borde); }
+.subtitulo { margin: 8px 0 0; max-width: 72ch; color: var(--suave); font-size: 1.05rem; }
 
 .vista { display: none; }
 .vista.activa { display: block; }
@@ -192,7 +196,6 @@ dialog form { display: flex; flex-direction: column; gap: 12px; }
 .resultado-estado { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
 .resultado-estado small { color: var(--suave); font-size: .85rem; }
 .resultado-estado .estado { align-self: flex-start; font-size: .9rem; padding: 4px 14px; }
-.titulo-lista { margin-top: 28px; }
 .gravedad { font-weight: 700; }
 .gravedad.alta { color: var(--mal); }
 .gravedad.media { color: var(--medio); }
@@ -204,14 +207,82 @@ button.tarjeta { display: block; width: 100%; min-height: 0; text-align: left; f
 button.tarjeta:hover { border-color: var(--oliva-medio); }
 /* Filtro activo: contorno (no solo color), visible también en modo de alto contraste */
 button.tarjeta[aria-pressed="true"] { outline: 3px solid var(--oliva-medio); outline-offset: -3px; }
-.ayuda-tarjetas { margin: -8px 0 16px; }
+
+/* Reparto de la flota por estado: cada tramo crece según su número (app.js pone las variables) */
+.barra-flota { display: flex; gap: 2px; height: 10px; margin: -4px 0 20px; border-radius: 999px; overflow: hidden; }
+.b-disponible { flex: var(--disponible, 1) 1 0; background: var(--ok); }
+.b-limitado   { flex: var(--limitado, 1) 1 0; background: var(--medio); }
+.b-taller     { flex: var(--taller, 1) 1 0; background: var(--mal); }
+
+/* Panel: título y filtros arriba, tabla debajo, todo en una misma tarjeta */
+.panel { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); margin-top: 20px; }
+.panel-cabecera {
+  display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px 24px;
+  padding: 16px 18px; border-bottom: 1px solid var(--borde);
+}
+.panel-cabecera h2 { margin: 0; }
+.panel .filtros { margin: 0; }
+.panel .tabla-contenedor { border: 0; box-shadow: none; border-radius: 0 0 var(--radio) var(--radio); }
+.contador { font: 600 .8rem var(--letra); color: var(--suave); background: #ebe6d6; padding: 3px 10px; border-radius: 999px; }
+.contador:empty { display: none; }
+
+/* Partes: escribir y revisar lado a lado en pantallas anchas */
+.dos-columnas { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.dos-columnas > .paso:first-child { position: sticky; top: 96px; }
+.dos-columnas .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Nueva salida: en qué punto está la preparación */
+.progreso-pasos { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); counter-reset: paso; }
+.progreso-pasos li {
+  position: relative; padding-top: 36px; text-align: center; counter-increment: paso;
+  font: 600 .78rem var(--letra-rotulo); text-transform: uppercase; letter-spacing: .08em; color: var(--suave);
+}
+.progreso-pasos li::before {
+  content: counter(paso); position: absolute; top: 0; left: calc(50% - 14px); width: 28px; height: 28px; z-index: 1;
+  display: grid; place-items: center; border-radius: 50%; background: var(--superficie); border: 2px solid #b9b29b;
+  font: 700 .85rem var(--letra-rotulo); color: var(--suave);
+}
+.progreso-pasos li:not(:last-child)::after {
+  content: ""; position: absolute; top: 13px; left: calc(50% + 18px); right: calc(-50% + 18px); height: 2px; background: #cfc8b2;
+}
+.progreso-pasos li.hecho { color: var(--ok); }
+.progreso-pasos li.hecho::before { content: "✓"; background: var(--ok); border-color: var(--ok); color: #fff; }
+.progreso-pasos li.hecho::after { background: var(--ok); }
+.progreso-pasos li.actual { color: var(--texto); }
+.progreso-pasos li.actual::before { background: var(--acento); border-color: var(--acento); color: #fff; }
+
+/* Nueva salida: cifras clave del plan y camión 3D que se llena con la carga */
+.resumen-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: center; margin-bottom: 16px; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.kpis div { background: #f4f1e6; border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 14px; }
+.kpis dt { font: 700 .72rem var(--letra-rotulo); text-transform: uppercase; letter-spacing: .1em; color: var(--suave); }
+.kpis dd { margin: 4px 0 0; font: 700 1.5rem var(--letra-rotulo); font-variant-numeric: tabular-nums; }
+.camion-plan {
+  position: relative; height: 240px; perspective: 1100px; overflow: clip; border-radius: var(--radio);
+  background: radial-gradient(80% 70% at 50% 75%, #e8e1c9, transparent 70%);
+}
+.mundo-plan { position: absolute; left: 50%; top: 70%; transform-style: preserve-3d; transform: rotateX(-40deg) rotateY(-32deg); scale: .8 .8 .8; }
+.mundo-plan > *, .camion-mini > * { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.camion-mini { transform-style: preserve-3d; }
+/* --lleno va de 0 a 1; registrada para que el navegador la pueda animar */
+@property --lleno { syntax: "<number>"; inherits: true; initial-value: 0; }
+.relleno {
+  --an: 240px; --fo: 124px; --x: -55px; --c: #d2bb84;
+  --al: calc(108px * var(--lleno)); --y: calc(-38px - 54px * var(--lleno));
+}
+.camion-mini.insuficiente .relleno { --c: #c0574a; }
 
 /* Alertas de mantenimiento y stock */
 .alertas { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px 18px; margin-bottom: 18px; box-shadow: var(--sombra); }
 .alertas h2 { margin-bottom: 8px; }
 .alertas .ayuda { margin: 0; }
 .lista-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.alerta { display: flex; gap: 8px; align-items: baseline; padding: 8px 12px; border-radius: 4px; font-size: .9rem; }
+.alerta {
+  display: flex; gap: 8px; align-items: baseline; width: 100%; min-height: 0; padding: 9px 12px;
+  border: 0; border-radius: 4px; text-align: left; font: inherit; font-size: .9rem; cursor: pointer;
+}
+.alerta:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.alerta-ir { margin-left: auto; padding-left: 12px; font-weight: 700; font-size: .8rem; white-space: nowrap; }
 .alerta::before { font-weight: 700; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; flex: none; }
 .alerta.mantenimiento { background: var(--mal-fondo); color: var(--mal); }
 .alerta.mantenimiento::before { content: "Taller"; }
@@ -242,21 +313,67 @@ label.rellenado-ia::after {
 
 /* Inventario */
 tr.bajo-minimo td { background: var(--mal-fondo); }
+/* Nivel de stock: barra llena = 3 veces el mínimo; la rayita marca el mínimo */
+.nivel { position: relative; display: block; width: 110px; height: 8px; background: #e2dcc8; border-radius: 999px; overflow: hidden; }
+.nivel::before { content: ""; position: absolute; inset: 0; background: var(--ok); transform-origin: left; transform: scaleX(var(--n)); }
+.nivel::after { content: ""; position: absolute; top: 0; bottom: 0; left: 33.3%; width: 2px; background: rgb(30 35 24 / .55); }
+tr.bajo-minimo .nivel::before { background: var(--mal); }
+
+/* Aviso de servidor arrancando (Render gratuito) */
+.aviso-arranque {
+  position: fixed; top: 84px; left: 50%; translate: -50% 0; z-index: 20; max-width: min(92vw, 620px);
+  display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px;
+  background: var(--baliza); color: var(--texto); font-weight: 600; font-size: .9rem; box-shadow: 0 10px 30px -12px rgb(0 0 0 / .5);
+}
+.girando { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgb(30 35 24 / .25); border-top-color: var(--texto); }
 .sin-datos { color: var(--suave); font-style: italic; }
 
 /* ---------- Móvil ---------- */
+@media (max-width: 900px) {
+  .dos-columnas, .resumen-plan { grid-template-columns: minmax(0, 1fr); }
+  .dos-columnas > .paso:first-child { position: static; }
+}
 @media (max-width: 800px) {
   .cabecera { padding: 8px 14px; }
 }
 @media (max-width: 700px) {
   main { padding: 20px 14px 48px; }
-  h1 { font-size: 1.35rem; }
+  h1 { font-size: 2rem; }
+  .cabecera { flex-wrap: nowrap; }
+  .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alerta { display: block; }
+  .alerta::before { margin-right: 8px; }
+  .marca small { display: none; }
+  .contador-alertas { white-space: nowrap; }
+  .alerta strong { white-space: nowrap; }
+  .alerta-ir { display: block; padding: 4px 0 0; }
   .rejilla .ancho { grid-column: auto; }
   /* Taller desde el móvil: campos y botones grandes, a todo el ancho */
   .paso { padding: 16px; }
-  .rejilla { grid-template-columns: 1fr; }
+  .rejilla, .dos-columnas .rejilla { grid-template-columns: 1fr; }
   input, select, textarea { font-size: 16px; min-height: 48px; }
   .paso button, .rejilla button { width: 100%; min-height: 52px; }
+
+  /* Navegación abajo, al alcance del pulgar: el taller usa el móvil */
+  body { padding-bottom: 76px; }
+  .pestanas {
+    position: fixed; inset: auto 0 0 0; z-index: 15; view-transition-name: navegacion;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; overflow: visible;
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+    background: var(--oliva); border-top: 3px solid var(--baliza);
+  }
+  .pestana {
+    flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 2px;
+    font-size: .69rem; letter-spacing: 0; line-height: 1.1; text-align: center; text-transform: none;
+  }
+  .pestana svg { width: 21px; height: 21px; }
+  .pestana[aria-current="page"]::after { inset: 0 22% auto; border-block-end: 0; border-block-start: 3px solid var(--baliza); }
+  .notificacion { bottom: 88px; }
+  .aviso-arranque { top: 70px; border-radius: 12px; }
+  .progreso-pasos li { font-size: .7rem; letter-spacing: 0; text-transform: none; }
+  .kpis dd { font-size: 1.25rem; }
+  .camion-plan { height: 190px; }
+  .mundo-plan { scale: .5 .5 .5; }
 }
 
 /* ---------- Animaciones (solo si el usuario no pide menos movimiento) ----------
@@ -276,9 +393,29 @@ tr.bajo-minimo td { background: var(--mal-fondo); }
 
 /* Movimientos pequeños de la interfaz, también solo sin preferencia de movimiento reducido */
 @media (prefers-reduced-motion: no-preference) {
+  /* Cambio de vista (View Transitions): la nueva entra por el lado hacia el que vas en el menú */
+  ::view-transition-group(root) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+  html[data-direccion="adelante"]::view-transition-old(root) { animation: .22s ease-in both salir-izquierda; }
+  html[data-direccion="adelante"]::view-transition-new(root) { animation: .32s cubic-bezier(.2, .7, .2, 1) both entrar-derecha; }
+  html[data-direccion="atras"]::view-transition-old(root)    { animation: .22s ease-in both salir-derecha; }
+  html[data-direccion="atras"]::view-transition-new(root)    { animation: .32s cubic-bezier(.2, .7, .2, 1) both entrar-izquierda; }
+
+  .girando { animation: girar .8s linear infinite; }
+  .camion-mini { transition: --lleno 1.1s cubic-bezier(.2, .7, .2, 1); }
+  .mundo-plan { animation: balanceo 9s ease-in-out infinite alternate; }
+
   .capacidad-relleno { transition: transform .7s ease-out; }
   label.rellenado-ia::after { animation: etiqueta-aparecer .35s ease-out; }
 }
 @keyframes etiqueta-aparecer { from { transform: scale(2); opacity: 0; } }
+@keyframes salir-izquierda  { to   { transform: translateX(-48px); opacity: 0; } }
+@keyframes entrar-derecha   { from { transform: translateX(48px); opacity: 0; } }
+@keyframes salir-derecha    { to   { transform: translateX(48px); opacity: 0; } }
+@keyframes entrar-izquierda { from { transform: translateX(-48px); opacity: 0; } }
+@keyframes girar            { to { rotate: 1turn; } }
+@keyframes balanceo {
+  from { transform: rotateX(-42deg) rotateY(-40deg); }
+  to   { transform: rotateX(-36deg) rotateY(-16deg); }
+}
 
 @keyframes subir { from { transform: translateY(24px) rotateX(8deg); opacity: 0; } }
