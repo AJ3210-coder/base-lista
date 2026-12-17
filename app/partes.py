@@ -4,7 +4,7 @@ La IA solo ordena el texto. Qué estado tiene el vehículo después de un parte
 lo decide ESTA regla, que es fija, se puede explicar y tiene tests.
 """
 
-SISTEMAS = ("motor", "frenos", "neumaticos", "electrico", "transmision",
+SISTEMAS = ("motor", "frenos", "direccion", "neumaticos", "electrico", "transmision",
             "suspension", "carroceria", "climatizacion", "otro")
 GRAVEDADES = ("baja", "media", "alta")
 
