@@ -6,6 +6,7 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/resumen   # pública y toca la base de datos: Render reinicia el servicio si falla
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
