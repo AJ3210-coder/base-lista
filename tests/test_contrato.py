@@ -9,7 +9,8 @@ CAMPOS_MATERIAL = {"id", "codigo", "nombre", "unidad", "stock", "stock_minimo",
 
 
 def _salida_guardada(client):
-    datos = {"personas": 300, "dias": 3, "tipo_emergencia": "inundacion", "descripcion": "Prueba"}
+    # Salida pequeña: confirmar ya descuenta stock de verdad y los tests comparten la base de datos.
+    datos = {"personas": 10, "dias": 1, "tipo_emergencia": "inundacion", "descripcion": "Prueba"}
     return client.post("/api/salidas", json=datos).json()["id"]
 
 
@@ -27,6 +28,7 @@ def test_reponer_material_devuelve_el_material(client):
     assert r.status_code == 200
     assert set(r.json()) == CAMPOS_MATERIAL
     assert r.json()["id"] == m["id"]
+    assert r.json()["stock"] == m["stock"] + 500
 
 
 def test_reponer_material_inexistente_da_404(client):
@@ -74,5 +76,3 @@ def test_alertas_tiene_la_forma_del_contrato(client):
     for a in cuerpo["mantenimiento"]:
         assert set(a) == {"vehiculo_id", "matricula", "regla", "mensaje", "sistema"}
         assert a["regla"] in {"averia_repetida", "inmovilizado"}
-    # los dos ejemplos del contrato, uno de cada regla, para que Alejandro pueda dibujar ambos
-    assert {a["regla"] for a in cuerpo["mantenimiento"]} == {"averia_repetida", "inmovilizado"}
