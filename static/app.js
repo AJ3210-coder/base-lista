@@ -850,7 +850,7 @@ async function cargarInventario() {
         <td><span class="nivel" style="--n: ${nivel(m)}"></span></td>
         <td>${m.stock_minimo.toLocaleString("es-ES")}</td>
         <td>${textoDias(m.dias_restantes)}</td>
-        <td><button data-id="${m.id}" data-nombre="${esc(m.nombre)}" data-unidad="${esc(m.unidad)}">Reponer</button></td>
+        <td><button data-id="${m.id}" data-nombre="${esc(m.nombre)}" data-unidad="${esc(m.unidad)}" data-stock="${Number(m.stock)}" data-minimo="${Number(m.stock_minimo)}">Reponer</button></td>
       </tr>`).join("") || '<tr><td colspan="6" class="vacio">No hay materiales en el inventario. Ni una triste manta.</td></tr>';
   } catch (e) {
     notificar(`No se pudo cargar el inventario: ${e.message}`);
@@ -864,8 +864,35 @@ $("#tabla-materiales").addEventListener("click", (ev) => {
   $("#rep-nombre").textContent = b.dataset.nombre;
   $("#rep-unidad").textContent = b.dataset.unidad;
   $("#rep-cantidad").value = "";
+  repStock = Number(b.dataset.stock) || 0;
+  repMinimo = Number(b.dataset.minimo) || 0;
+  $("#rep-actual").textContent = repStock.toLocaleString("es-ES");
+  $("#rep-minimo").textContent = repMinimo.toLocaleString("es-ES");
+  pintarReposicion();
   $("#dialogo-reponer").showModal();
 });
+
+// Vista previa del diálogo: cuánto quedará y la barra de nivel (solo pinta, no decide nada: el stock lo calcula el servidor)
+let repStock = 0, repMinimo = 0;
+function pintarReposicion() {
+  const entra = Math.max(0, Math.floor(Number($("#rep-cantidad").value) || 0));
+  const total = repStock + entra;
+  const tope = Math.max(repMinimo * 3, total, 1);
+  $("#rep-despues").textContent = total.toLocaleString("es-ES");
+  $("#rep-barra").style.width = `${Math.min(100, (total / tope) * 100).toFixed(1)}%`;
+  $("#rep-marca").style.left = `${Math.min(100, (repMinimo / tope) * 100).toFixed(1)}%`;
+  $("#rep-despues").closest(".rep-quedara").classList.toggle("bajo", total < repMinimo);
+}
+function sumarReposicion(n) {
+  const nueva = Math.max(0, (Number($("#rep-cantidad").value) || 0) + n);
+  $("#rep-cantidad").value = nueva || "";
+  pintarReposicion();
+}
+$("#rep-cantidad").addEventListener("input", pintarReposicion);
+$("#rep-menos").addEventListener("click", () => sumarReposicion(-1));
+$("#rep-mas").addEventListener("click", () => sumarReposicion(1));
+document.querySelectorAll("#dialogo-reponer [data-suma]").forEach((b) =>
+  b.addEventListener("click", () => sumarReposicion(Number(b.dataset.suma))));
 
 $("#rep-cancelar").addEventListener("click", () => $("#dialogo-reponer").close());
 

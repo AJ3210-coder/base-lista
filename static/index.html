@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="mascota.css">
   <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="reponer.css">
 </head>
 <body>
   <!-- Símbolos SVG reutilizables (iconos y logotipo) -->
@@ -595,11 +596,34 @@
   </dialog>
 
   <!-- Diálogo para reponer material -->
-  <dialog id="dialogo-reponer">
+  <dialog id="dialogo-reponer" class="reponer">
     <form id="form-reponer" method="dialog">
-      <h2>Reponer <span id="rep-nombre"></span></h2>
-      <label>Cantidad que entra (<span id="rep-unidad"></span>)<input type="number" id="rep-cantidad" min="1" step="1" required inputmode="numeric"></label>
-      <label>¿Quién lo repone?<input id="rep-autor" required minlength="2" maxlength="60" autocomplete="name"></label>
+      <header class="rep-cabecera">
+        <span class="rep-icono"><svg aria-hidden="true"><use href="#i-caja"/></svg></span>
+        <div>
+          <p class="rep-etiqueta">Entrada de almacén</p>
+          <h2>Reponer <span id="rep-nombre"></span></h2>
+        </div>
+      </header>
+      <div class="rep-datos" aria-live="polite">
+        <div><span>Hay ahora</span><strong id="rep-actual">0</strong></div>
+        <div><span>Mínimo</span><strong id="rep-minimo">0</strong></div>
+        <div class="rep-quedara"><span>Quedará</span><strong id="rep-despues">0</strong></div>
+      </div>
+      <div class="rep-nivel" aria-hidden="true"><span id="rep-barra"></span><i id="rep-marca"></i></div>
+      <label for="rep-cantidad">Cantidad que entra <span class="rep-unidad">en <span id="rep-unidad"></span></span></label>
+      <div class="rep-contador">
+        <button type="button" id="rep-menos" aria-label="Quitar una unidad">−</button>
+        <input type="number" id="rep-cantidad" min="1" step="1" required inputmode="numeric" placeholder="0">
+        <button type="button" id="rep-mas" aria-label="Añadir una unidad">+</button>
+      </div>
+      <div class="rep-rapidas" role="group" aria-label="Cantidades rápidas">
+        <button type="button" data-suma="10">+10</button>
+        <button type="button" data-suma="50">+50</button>
+        <button type="button" data-suma="100">+100</button>
+        <button type="button" data-suma="500">+500</button>
+      </div>
+      <label for="rep-autor">¿Quién lo repone?<input id="rep-autor" required minlength="2" maxlength="60" autocomplete="name"></label>
       <div class="acciones">
         <button type="button" id="rep-cancelar">Cancelar</button>
         <button type="submit" class="primario">Reponer</button>
