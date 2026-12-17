@@ -7,3 +7,7 @@ venv/
 .pytest_cache/
 .DS_Store
 .impeccable/
+
+# Mascota: fotogramas sueltos y previas de Blender (se regeneran desde mascota/sargento_carga.blend)
+mascota/frames/
+mascota/previas/
