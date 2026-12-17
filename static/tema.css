@@ -1,0 +1,190 @@
+/* Base Lista · capa de diseño «puesto de mando».
+   Se carga después de styles.css e inicio.css y solo sobrescribe aspecto: no cambia la estructura
+   ni el comportamiento. Para volver al diseño anterior basta con quitar su <link> de index.html.
+   Contrastes: texto claro sobre --noche ≥ 12:1; ámbar sobre --noche 9:1; texto de botón oscuro sobre ámbar 9:1. */
+:root {
+  --noche: #12180e;
+  --noche-2: #1a2314;
+  --noche-3: #243020;
+  --linea-clara: rgb(228 214 167 / .14);
+  --ambar: #f0b53a;
+  --resplandor: rgb(240 181 58 / .18);
+  --fondo: #ebe6d6;
+  --superficie: #fdfbf5;
+  --sombra: 0 1px 0 rgb(18 24 14 / .05), 0 18px 40px -22px rgb(18 24 14 / .45);
+  --radio: 10px;
+}
+
+/* La página no puede desbordar a lo ancho por las bandas a sangre */
+html { background: var(--noche); }
+body {
+  overflow-x: clip;
+  background-color: var(--fondo);
+  background-image:
+    linear-gradient(rgb(47 59 36 / .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(47 59 36 / .045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Un poco más de ancho útil en pantallas grandes */
+main { max-width: 1260px; }
+
+/* ---------- Cabecera ---------- */
+.cabecera {
+  min-height: 68px; padding: 0 clamp(16px, 3vw, 40px); gap: 12px 20px;
+  background: linear-gradient(180deg, rgb(18 24 14 / .97), rgb(26 35 20 / .93));
+  backdrop-filter: blur(12px) saturate(1.2);
+  border-bottom: 0;
+  box-shadow: 0 14px 34px -20px rgb(0 0 0 / .85);
+}
+/* Franja de balizamiento bajo la cabecera, como la cinta de una zona de carga */
+.cabecera::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; z-index: 1;
+  background: repeating-linear-gradient(-45deg, var(--baliza) 0 12px, var(--noche) 12px 24px);
+}
+.progreso-scroll { z-index: 2; }
+.marca { gap: 14px; }
+.marca-icono {
+  width: 42px; height: 42px; padding: 7px; border-radius: 11px;
+  background: linear-gradient(150deg, var(--noche-3), var(--noche));
+  border: 1px solid rgb(224 178 50 / .45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 6px 16px -8px rgb(224 178 50 / .6);
+}
+.marca strong { letter-spacing: .2em; font-size: 1.12rem; }
+.marca small { letter-spacing: .08em; text-transform: uppercase; font-size: .68rem; color: var(--arena-suave); }
+
+.btn-sesion {
+  order: 3; background: var(--ambar); color: var(--noche); border: 0; border-radius: 999px;
+  padding: 9px 20px; font-weight: 700; letter-spacing: .04em;
+  box-shadow: 0 8px 20px -10px rgb(240 181 58 / .9);
+}
+.btn-sesion:hover { background: #ffc85a; color: var(--noche); }
+.contador-alertas { order: 2; }
+
+@media (min-width: 701px) {
+  .pestanas {
+    order: 2; margin-left: auto; padding: 4px; gap: 2px;
+    background: rgb(255 255 255 / .035); border: 1px solid var(--linea-clara); border-radius: 12px;
+  }
+  .contador-alertas.oculto + .btn-sesion { margin-left: 0; }
+  .pestana { padding: 9px 13px; border-radius: 8px; color: var(--arena-suave); transition: background .2s, color .2s; }
+  .pestana:hover { background: rgb(255 255 255 / .06); color: #fff; }
+  .pestana[aria-current="page"] {
+    color: #fff;
+    background: linear-gradient(180deg, rgb(240 181 58 / .24), rgb(240 181 58 / .08));
+    box-shadow: inset 0 0 0 1px rgb(240 181 58 / .4);
+  }
+  .pestana[aria-current="page"] svg { color: var(--ambar); }
+  .pestana[aria-current="page"]::after { inset: auto 14px -5px; border-block-end-width: 2px; border-color: var(--ambar); }
+}
+
+/* ---------- Portada a todo el ancho ---------- */
+#vista-inicio { margin: -28px 0 0; }
+#vista-inicio .portada {
+  margin-inline: calc(50% - 50vw);
+  padding: 64px max(24px, calc(50vw - 620px)) 120px;
+  min-height: min(760px, calc(100svh - 72px));
+  background:
+    radial-gradient(42% 60% at 76% 42%, var(--resplandor), transparent 70%),
+    radial-gradient(120% 110% at 80% 0%, #33432a 0%, var(--noche-2) 52%, var(--noche) 100%);
+}
+/* Cuadrícula de mapa que se desvanece hacia los bordes */
+#vista-inicio .portada::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(var(--linea-clara) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linea-clara) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(90% 80% at 60% 45%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(90% 80% at 60% 45%, #000 30%, transparent 85%);
+  opacity: .55;
+}
+#vista-inicio .portada-topo { opacity: .1; }
+/* Rótulo sobre el título (decorativo: el título ya dice qué es) */
+#vista-inicio .portada-texto::before {
+  content: "Centro logístico · ayuda humanitaria";
+  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 7px 14px 7px 12px;
+  border: 1px solid rgb(240 181 58 / .4); border-radius: 999px; background: rgb(240 181 58 / .08);
+  color: var(--ambar); font: 700 .74rem var(--letra-rotulo); letter-spacing: .16em; text-transform: uppercase;
+}
+#vista-inicio .portada h1 {
+  background: linear-gradient(180deg, #ffffff 30%, #e4d6a7 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 12px 30px rgb(0 0 0 / .45));
+}
+#vista-inicio .valor { color: #dccfa6; }
+#vista-inicio .portada .primario {
+  background: linear-gradient(180deg, #c4661a, #a14b0b); border-color: #c4661a;
+  box-shadow: 0 14px 30px -14px rgb(214 110 30 / .9);
+}
+#vista-inicio .portada .secundario {
+  background: rgb(255 255 255 / .05); border-color: rgb(228 214 167 / .45); color: #fff;
+  backdrop-filter: blur(4px);
+}
+#vista-inicio .portada .secundario:hover { background: rgb(255 255 255 / .1); }
+#vista-inicio .radar { opacity: .5; color: var(--ambar); }
+#vista-inicio .desliza { color: var(--arena-suave); bottom: 70px; }
+
+/* Cifras: flotan sobre el borde de la portada */
+#vista-inicio .cifras {
+  max-width: 1220px; margin: -72px auto 0; border-radius: 14px; border: 1px solid rgb(18 24 14 / .08);
+  box-shadow: 0 28px 60px -28px rgb(18 24 14 / .65);
+}
+#vista-inicio .cifra { padding: 22px 24px; position: relative; }
+#vista-inicio .cifra::before {
+  content: ""; position: absolute; left: 24px; top: 0; width: 34px; height: 3px; border-radius: 0 0 3px 3px;
+  background: var(--baliza);
+}
+#vista-inicio .cifra span { font-size: 2.6rem; color: var(--noche-2); }
+
+/* ---------- Bandas a todo el ancho en Inicio (sin huecos a los lados) ---------- */
+#vista-inicio > section:nth-of-type(2),
+#vista-inicio > section:nth-of-type(4) {
+  background: var(--superficie);
+  box-shadow: 0 0 0 100vmax var(--superficie);
+  clip-path: inset(0 -100vmax);
+  margin-top: 72px; padding-bottom: 72px;
+}
+#vista-inicio > .principio {
+  margin: 72px 0 0; border-radius: 0; padding: 64px 40px;
+  background: var(--noche-2);
+  box-shadow: 0 0 0 100vmax var(--noche-2);
+  clip-path: inset(0 -100vmax);
+}
+
+/* ---------- Cabecera de cada sección: banda oscura a todo el ancho ---------- */
+.vista:not(#vista-inicio) > .cabecera-vista {
+  position: relative; margin: -28px 0 28px; padding: 44px 0 34px; border: 0;
+  background: var(--noche-2);
+  box-shadow: 0 0 0 100vmax var(--noche-2);
+  clip-path: inset(0 -100vmax);
+}
+.vista:not(#vista-inicio) > .cabecera-vista::before {
+  content: ""; display: block; width: 46px; height: 4px; margin-bottom: 16px; border-radius: 2px;
+  background: repeating-linear-gradient(-45deg, var(--baliza) 0 6px, var(--noche) 6px 12px);
+}
+.vista:not(#vista-inicio) > .cabecera-vista h1 { color: #fff; }
+.vista:not(#vista-inicio) > .cabecera-vista .subtitulo { color: var(--arena-suave); }
+
+/* Tarjetas y paneles: un punto más de profundidad */
+.panel, .paso, .tarjeta, .giro, .alerta { box-shadow: var(--sombra); }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 700px) {
+  /* Sin desenfoque: con él, la barra de pestañas fija se colocaría respecto a la cabecera y no a la pantalla */
+  .cabecera { min-height: 58px; backdrop-filter: none; background: var(--noche); }
+  .marca-icono { width: 34px; height: 34px; padding: 5px; }
+  .btn-sesion { padding: 8px 14px; }
+  #vista-inicio .portada { padding: 36px 20px 96px; }
+  #vista-inicio .portada-texto::before { font-size: .64rem; letter-spacing: .12em; }
+  #vista-inicio .cifras { margin: -56px 14px 0; }
+  #vista-inicio .cifra span { font-size: 2rem; }
+  #vista-inicio > .principio { padding: 40px 0; }
+  .pestanas { background: var(--noche); border-top: 0; box-shadow: 0 -10px 30px -16px rgb(0 0 0 / .8); }
+  .pestanas::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 4px;
+    background: repeating-linear-gradient(-45deg, var(--baliza) 0 10px, var(--noche) 10px 20px);
+  }
+  .pestana[aria-current="page"] { color: #fff; }
+  .pestana[aria-current="page"] svg { color: var(--ambar); }
+}
