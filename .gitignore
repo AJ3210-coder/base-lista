@@ -10,3 +10,10 @@ venv/
 # Mascota: fotogramas sueltos y previas de Blender (se regeneran desde mascota/sargento_carga.blend)
 mascota/frames/
 mascota/previas/
+
+# Maqueta de la base: previas y vídeos intermedios (se regeneran desde escena/base_bl01.blend)
+escena/previas/
+escena/*.mp4
+escena/*.webm
+escena/*.png
+*.blend1

@@ -44,7 +44,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
 ![Pantalla de inicio](docs/capturas/inicio.png)
 
-1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo. Al bajar, un palé en 3D gira, las tarjetas «antes / con Base Lista» se dan la vuelta y, al final, un camión 3D se carga y sale a la carretera (todo con CSS, sin librerías).
+1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo. Arriba, una maqueta 3D animada de la base; al bajar, las tarjetas «antes / con Base Lista» se dan la vuelta y, al final, un camión 3D se carga y sale a la carretera (todo con CSS, sin librerías).
 2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, una barra con el reparto de la flota y el bloque de **alertas** de mantenimiento y de stock: al pulsar una alerta se ve ese vehículo o el inventario. Su contador también aparece en la cabecera. Las alertas son reglas fijas, sin IA: material por debajo de su mínimo, 2 o más partes del mismo sistema en un vehículo en 60 días, y vehículos en taller desde hace más de 7 días.
 
    ![Panel de flota](docs/capturas/flota.png)
@@ -63,6 +63,8 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
    ![Inventario](docs/capturas/inventario.png)
 
 Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, transiciones entre secciones y animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, navegación abajo en el móvil y sin librerías externas. Al guardar aparece una escena 3D corta: con un parte, el camión entra marcha atrás al taller y se cierra la persiana; con una carga, las cajas suben al camión y sale. Si el servidor gratuito está arrancando o la IA no responde, la web lo explica y deja seguir a mano.
+
+En la portada se ve una maqueta 3D de la base hecha en Blender (`escena/base_bl01.blend`): un camión se carga y entra en el almacén, otro repone los palés, una grúa trae un vehículo averiado al taller y un helicóptero de transporte sobrevuela la base. Es un vídeo WebM de 40 s con fondo transparente (1,3 MB) que solo se reproduce mientras está a la vista; en Safari y con «reducir movimiento» se muestra una imagen fija. Las trayectorias las calcula `escena/sim_base.py`, que comprueba fotograma a fotograma que ningún vehículo atraviesa a otro.
 
 ## 3. Instalación
 

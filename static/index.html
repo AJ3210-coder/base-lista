@@ -8,6 +8,7 @@
   <title>Base Lista</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="inicio.css">
+  <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="mascota.css">
 </head>
 <body>
@@ -56,7 +57,7 @@
     <!-- ========== INICIO ========== -->
     <section id="vista-inicio" class="vista activa">
 
-      <!-- Portada: nombre, frase de valor y un palé de cajas en 3D que gira al bajar -->
+      <!-- Portada: nombre, frase de valor y la maqueta animada de la base -->
       <div class="portada">
         <svg class="portada-topo" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g fill="none" stroke="currentColor" stroke-width="1.2">
@@ -86,13 +87,13 @@
             </g>
             <path d="M100 100 100 4A96 96 0 0 1 183 52z" fill="currentColor" opacity=".16"/>
           </svg>
-          <!-- Cada caja es un cubo de verdad: 6 caras colocadas en 3D con CSS -->
-          <div class="pale">
-            <div class="caja caja-agua"><i class="cara frente">Agua</i><i class="cara atras"></i><i class="cara izq">Agua</i><i class="cara der"></i><i class="cara arriba"></i><i class="cara abajo"></i></div>
-            <div class="caja caja-mantas"><i class="cara frente">Mantas</i><i class="cara atras"></i><i class="cara izq"></i><i class="cara der">Mantas</i><i class="cara arriba"></i><i class="cara abajo"></i></div>
-            <div class="caja caja-botiquin"><i class="cara frente">Botiquín</i><i class="cara atras"></i><i class="cara izq"></i><i class="cara der">Botiquín</i><i class="cara arriba"></i><i class="cara abajo"></i></div>
-            <div class="tarima"></div>
-          </div>
+          <!-- Maqueta 3D de la base (hecha en Blender): vídeo en bucle con fondo transparente.
+               fondo.js lo carga solo si el navegador admite transparencia; si no, se queda el póster. -->
+          <figure class="maqueta-base">
+            <video class="video-base" muted loop playsinline preload="none"
+                   poster="maqueta/maqueta.webp" data-src="maqueta/maqueta.webm"></video>
+            <figcaption class="rotulo-base">Base BL-01 · maqueta en vivo</figcaption>
+          </figure>
         </div>
         <p class="desliza" aria-hidden="true">Desliza para pasar revista</p>
       </div>
@@ -619,6 +620,7 @@
 
   <div id="notificacion" class="notificacion" role="status"></div>
   <script src="app.js"></script>
+  <script src="fondo.js"></script>
   <script src="mascota.js"></script>
 </body>
 </html>
