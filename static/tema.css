@@ -2,7 +2,13 @@
    Se carga después de styles.css e inicio.css y solo sobrescribe aspecto: no cambia la estructura
    ni el comportamiento. Para volver al diseño anterior basta con quitar su <link> de index.html.
    Contrastes: texto claro sobre --noche ≥ 12:1; ámbar sobre --noche 9:1; texto de botón oscuro sobre ámbar 9:1. */
+/* Fuentes propias (licencia SIL OFL, en static/fuentes/): rotulación de plantilla y datos de consola */
+@font-face { font-family: "Saira Stencil"; src: url("fuentes/saira-stencil.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fuentes/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
 :root {
+  --letra-plantilla: "Saira Stencil", var(--letra-rotulo);
+  --letra-datos: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --noche: #12180e;
   --noche-2: #1a2314;
   --noche-3: #243020;
@@ -16,9 +22,8 @@
 }
 
 /* La página no puede desbordar a lo ancho por las bandas a sangre */
-html { background: var(--noche); }
 body {
-  overflow-x: clip;
+  overflow-x: clip; min-height: 100svh;
   background-color: var(--fondo);
   background-image:
     linear-gradient(rgb(47 59 36 / .045) 1px, transparent 1px),
@@ -160,9 +165,11 @@ main { max-width: 1260px; }
   clip-path: inset(0 -100vmax);
 }
 .vista:not(#vista-inicio) > .cabecera-vista::before {
-  content: ""; display: block; width: 46px; height: 4px; margin-bottom: 16px; border-radius: 2px;
-  background: repeating-linear-gradient(-45deg, var(--baliza) 0 6px, var(--noche) 6px 12px);
+  content: attr(data-sec); display: flex; align-items: center; min-height: 16px; margin-bottom: 14px; padding-left: 58px;
+  font: 600 .74rem var(--letra-datos); letter-spacing: .22em; color: var(--ambar);
+  background: repeating-linear-gradient(-45deg, var(--baliza) 0 6px, var(--noche) 6px 12px) left center / 46px 4px no-repeat;
 }
+.vista:not(#vista-inicio) > .cabecera-vista h1 { font-family: var(--letra-plantilla); font-weight: 400; letter-spacing: .04em; font-size: clamp(2.2rem, 4.4vw, 3.2rem); }
 .vista:not(#vista-inicio) > .cabecera-vista h1 { color: #fff; }
 .vista:not(#vista-inicio) > .cabecera-vista .subtitulo { color: var(--arena-suave); }
 
@@ -187,4 +194,86 @@ main { max-width: 1260px; }
   }
   .pestana[aria-current="page"] { color: #fff; }
   .pestana[aria-current="page"] svg { color: var(--ambar); }
+}
+
+/* =====================================================================
+   Segunda capa: fondo animado, barra de estado y sistema táctico
+   ===================================================================== */
+
+/* ---------- Tipografía ---------- */
+#vista-inicio .portada h1 { font-family: var(--letra-plantilla); font-weight: 400; letter-spacing: .08em; }
+.titulo-bloque, .principio .titulo-bloque { font-family: var(--letra-plantilla); font-weight: 400; letter-spacing: .03em; }
+.marca strong { font-family: var(--letra-plantilla); font-weight: 400; letter-spacing: .16em; }
+#vista-inicio .cifra span { font-family: var(--letra-datos); font-weight: 700; letter-spacing: -.02em; }
+.panel table td:first-child strong, .kpis dd { font-family: var(--letra-datos); letter-spacing: .02em; }
+
+/* ---------- Barra de estado (encima de la cabecera) ---------- */
+.barra-estado {
+  order: -1; flex: 0 0 calc(100% + 2 * clamp(16px, 3vw, 40px)); margin: 0 calc(-1 * clamp(16px, 3vw, 40px));
+  display: flex; align-items: center; gap: 0; height: 28px; padding: 0 clamp(16px, 3vw, 40px);
+  background: rgb(0 0 0 / .35); border-bottom: 1px solid var(--linea-clara);
+  font: 500 .68rem var(--letra-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--arena-suave);
+  overflow: hidden; white-space: nowrap;
+}
+.be-item + .be-item::before { content: "/"; margin: 0 14px; color: rgb(228 214 167 / .35); }
+.be-operativo { color: #9fdc8a; display: inline-flex; align-items: center; gap: 8px; }
+.be-led { width: 7px; height: 7px; border-radius: 50%; background: #7fd46b; box-shadow: 0 0 8px #7fd46b; }
+.be-listos { margin-left: auto; color: var(--ambar); }
+.be-listos::before { display: none; }
+.be-utc { color: rgb(228 214 167 / .7); }
+
+/* ---------- Fondo táctico de la portada ---------- */
+.fondo-tactico { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.portada.con-fondo .portada-topo, .portada.con-fondo .radar { display: none; }
+/* Viñeta: el texto de la izquierda siempre sobre fondo oscuro y legible */
+#vista-inicio .portada.con-fondo .portada-texto { position: relative; }
+#vista-inicio .portada.con-fondo::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgb(18 24 14 / .82) 0%, rgb(18 24 14 / .35) 45%, transparent 70%);
+}
+
+/* ---------- Marcos con esquinas en escuadra ---------- */
+.panel, .paso {
+  --esquina: rgb(240 181 58 / .75); --lado: 16px; --grueso: 2px;
+  background:
+    linear-gradient(var(--esquina) 0 0) top left / var(--lado) var(--grueso),
+    linear-gradient(var(--esquina) 0 0) top left / var(--grueso) var(--lado),
+    linear-gradient(var(--esquina) 0 0) top right / var(--lado) var(--grueso),
+    linear-gradient(var(--esquina) 0 0) top right / var(--grueso) var(--lado),
+    linear-gradient(var(--esquina) 0 0) bottom left / var(--lado) var(--grueso),
+    linear-gradient(var(--esquina) 0 0) bottom left / var(--grueso) var(--lado),
+    linear-gradient(var(--esquina) 0 0) bottom right / var(--lado) var(--grueso),
+    linear-gradient(var(--esquina) 0 0) bottom right / var(--grueso) var(--lado),
+    var(--superficie);
+  background-repeat: no-repeat;
+}
+.panel, .paso { transition: box-shadow .25s, transform .25s; }
+.panel:hover, .paso:hover {
+  box-shadow: var(--sombra), 0 0 0 1px rgb(240 181 58 / .45), 0 0 26px -8px rgb(240 181 58 / .45);
+}
+
+/* ---------- Animaciones (solo si no se pide menos movimiento) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .be-led { animation: latido 1.8s ease-in-out infinite; }
+  @keyframes latido { 50% { opacity: .35; box-shadow: 0 0 2px #7fd46b; } }
+
+  /* Línea de escaneo en la banda de cada sección */
+  .vista:not(#vista-inicio) > .cabecera-vista::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgb(240 181 58 / .06) 75%, rgb(240 181 58 / .22));
+    transform: translateY(-100%); animation: escaneo 8s linear infinite;
+  }
+  @keyframes escaneo { 0% { transform: translateY(-100%); } 55%, 100% { transform: translateY(230%); } }
+
+  /* Entrada escalonada de paneles */
+  .fx .fx-entra { opacity: 0; transform: translateY(16px); }
+  .fx .fx-entra.fx-visto {
+    opacity: 1; transform: none;
+    transition: opacity .55s ease var(--retraso, 0ms), transform .55s cubic-bezier(.2, .7, .2, 1) var(--retraso, 0ms), box-shadow .25s;
+  }
+}
+
+@media (max-width: 700px) {
+  .barra-estado { display: none; }
+  #vista-inicio .portada.con-fondo::after { background: linear-gradient(180deg, transparent 30%, rgb(18 24 14 / .75) 60%); }
 }
