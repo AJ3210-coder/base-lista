@@ -53,8 +53,7 @@ class Credenciales(BaseModel):
 
 @app.post("/api/login")
 def login(datos: Credenciales, request: Request, response: Response):
-    # Detrás del proxy de Render todas las peticiones llegan de la misma IP: la real va en X-Forwarded-For
-    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
+    ip = auth.ip_cliente(request)
     if auth.bloqueado(ip):
         raise HTTPException(429, "Demasiados intentos. Espera unos minutos y vuelve a probar")
     if datos.usuario in auth.USUARIOS and not auth.clave_de(datos.usuario):
