@@ -77,6 +77,19 @@ def usuario_de(request: Request) -> str | None:
     return leer_pase(request.cookies.get(COOKIE))
 
 
+def ip_cliente(request: Request) -> str:
+    """IP de quien llama. Detrás del proxy de Render va en X-Forwarded-For.
+
+    Se usa la ÚLTIMA dirección de la cabecera: es la que añade el proxy de Render. La primera
+    la puede escribir quien llama, y si se usara podría cambiarla en cada intento y saltarse el bloqueo.
+    """
+    cabecera = request.headers.get("x-forwarded-for", "")
+    ips = [i.strip() for i in cabecera.split(",") if i.strip()]
+    if ips:
+        return ips[-1]
+    return request.client.host if request.client else "?"
+
+
 def es_https(request: Request) -> bool:
     # Render atiende por HTTPS y pasa la petición al servidor indicándolo en esta cabecera
     return request.headers.get("x-forwarded-proto", request.url.scheme) == "https"

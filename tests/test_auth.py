@@ -83,3 +83,16 @@ def test_demasiados_fallos_bloquean_un_rato(anonimo):
                      headers={"X-Forwarded-For": "203.0.113.10"})
     assert r.status_code == 200
     auth._fallos.clear()
+
+
+def test_inventar_la_primera_ip_no_evita_el_bloqueo(anonimo):
+    """Quien llama puede escribir lo que quiera al principio de X-Forwarded-For; vale la última (la del proxy)."""
+    auth._fallos.clear()
+    for i in range(auth.MAX_FALLOS):
+        anonimo.post("/api/login", json={"usuario": "taller", "clave": "mala"},
+                     headers={"X-Forwarded-For": f"198.51.100.{i}, 203.0.113.50"})
+    r = anonimo.post("/api/login", json={"usuario": "taller", "clave": "clave-de-prueba-taller"},
+                     headers={"X-Forwarded-For": "198.51.100.99, 203.0.113.50"})
+    assert r.status_code == 429
+    auth._fallos.clear()
+
