@@ -1,6 +1,6 @@
 """API de Base Lista y servidor de la web."""
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -13,10 +13,13 @@ from sqlalchemy.orm import Session
 from . import auth
 from .db import get_db
 from .gemini import IAError, extraer_mision, extraer_parte
+from .alertas import alertas_mantenimiento, alertas_stock
 from .models import Material, Parte, Salida, Vehiculo, ahora
+from .models import como_utc as _como_utc
 from .partes import GRAVEDADES, SIGNIFICADO_GRAVEDAD, SISTEMAS, estado_desde_parte
 from .planner import generar_plan
 from .seed import sembrar_si_vacio
+from .stock import consumo_ultimos_30_dias, dias_restantes
 
 HORAS_DATO_DUDOSO = 72  # un estado sin actualizar en 3 días se marca como dudoso
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -124,11 +127,6 @@ class ParteNuevo(BaseModel):
 
 # ---------- Utilidades ----------
 
-def _como_utc(fecha: datetime) -> datetime:
-    # SQLite devuelve fechas sin zona horaria; las tratamos como UTC.
-    return fecha if fecha.tzinfo else fecha.replace(tzinfo=timezone.utc)
-
-
 def vehiculo_a_dict(v: Vehiculo) -> dict:
     actualizado = _como_utc(v.actualizado_en)
     return {
@@ -155,10 +153,8 @@ def material_a_dict(m: Material) -> dict:
     }
 
 
-def material_con_dias(m: Material) -> dict:
-    # DATO FIJO (issue 3): la lógica real de días restantes llega en la issue 8.
-    # Se deja uno bajo para el material en mínimos, así la web puede dibujar el aviso.
-    return {**material_a_dict(m), "dias_restantes": 4 if m.stock < m.stock_minimo else 12}
+def material_con_dias(m: Material, consumo: dict[str, int]) -> dict:
+    return {**material_a_dict(m), "dias_restantes": dias_restantes(m.stock, consumo.get(m.codigo, 0))}
 
 
 def _plan(datos: DatosMision, db: Session) -> dict:
@@ -210,16 +206,19 @@ def cambiar_estado(vehiculo_id: int, cambio: CambioEstado, db: Session = Depends
 
 @app.get("/api/materiales")
 def listar_materiales(db: Session = Depends(get_db)):
-    return [material_con_dias(m) for m in db.query(Material).order_by(Material.nombre).all()]
+    consumo = consumo_ultimos_30_dias(db)
+    return [material_con_dias(m, consumo) for m in db.query(Material).order_by(Material.nombre).all()]
 
 
 @app.post("/api/materiales/{material_id}/entrada")
 def reponer_material(material_id: int, entrada: EntradaMaterial, db: Session = Depends(get_db)):
-    m = db.get(Material, material_id)
+    m = db.get(Material, material_id, with_for_update=True)  # bloquea la fila: dos entradas a la vez no se pisan
     if m is None:
         raise HTTPException(404, "Material no encontrado")
-    # DATO FIJO (issue 3): todavía no se suma al stock; eso llega en la issue 8.
-    return material_con_dias(m)
+    # shortcut: no se guarda quién repone (no hay tabla de entradas); crearla si piden historial.
+    m.stock += entrada.cantidad
+    db.commit()
+    return material_con_dias(m, consumo_ultimos_30_dias(db))
 
 
 # ---------- Problema 4: preparar una salida ----------
@@ -260,30 +259,40 @@ def listar_salidas(db: Session = Depends(get_db)):
 
 @app.post("/api/salidas/{salida_id}/confirmar")
 def confirmar_salida(salida_id: int, db: Session = Depends(get_db)):
-    if db.get(Salida, salida_id) is None:
+    salida = db.get(Salida, salida_id, with_for_update=True)  # bloquea: dos confirmaciones a la vez no se pisan
+    if salida is None:
         raise HTTPException(404, "Salida no encontrada")
-    # DATO FIJO (issue 3): todavía no descuenta stock ni da los 409; eso llega en la issue 8.
-    return {"salida": {"id": salida_id, "confirmada": True},
-            "materiales_bajo_minimo": ["Manta", "Kit de higiene"]}
+    if salida.confirmada:
+        raise HTTPException(409, "Esta salida ya estaba confirmada")
+
+    # Lo que el plan dice «a cargar», pero comprobado contra el stock de AHORA (puede haber cambiado).
+    a_cargar = {l["codigo"]: l["a_cargar"] for l in salida.plan["lineas"] if l["a_cargar"] > 0}
+    materiales = {m.codigo: m for m in
+                  db.query(Material).filter(Material.codigo.in_(list(a_cargar))).with_for_update().all()}
+    for codigo, cantidad in a_cargar.items():
+        m = materiales.get(codigo)
+        if m is None or m.stock < cantidad:
+            quedan = m.stock if m else 0
+            raise HTTPException(
+                409, f"El stock actual de {m.nombre if m else codigo} ya no alcanza: "
+                     f"quedan {quedan} y hacen falta {cantidad}")
+
+    # Todo o nada: primero se comprueba todo, y se descuenta y se guarda en un único commit.
+    for codigo, cantidad in a_cargar.items():
+        materiales[codigo].stock -= cantidad
+    salida.confirmada = True
+    db.commit()
+
+    bajo_minimo = [m.nombre for m in db.query(Material).order_by(Material.nombre).all()
+                   if m.stock < m.stock_minimo]
+    return {"salida": {"id": salida.id, "confirmada": True}, "materiales_bajo_minimo": bajo_minimo}
 
 
 # ---------- Problema 2: adelantarse a las averías ----------
 
 @app.get("/api/alertas")
-def alertas():
-    # DATOS FIJOS (issue 3): las reglas reales irán en app/alertas.py (issue 10).
-    return {
-        "stock": [
-            {"codigo": "manta", "nombre": "Manta", "stock": 250, "stock_minimo": 300,
-             "dias_restantes": 4},
-        ],
-        "mantenimiento": [
-            {"vehiculo_id": 12, "matricula": "BL-012", "regla": "averia_repetida",
-             "mensaje": "3 partes de frenos en los últimos 60 días", "sistema": "frenos"},
-            {"vehiculo_id": 40, "matricula": "BL-040", "regla": "inmovilizado",
-             "mensaje": "En taller desde hace 9 días", "sistema": None},
-        ],
-    }
+def alertas(db: Session = Depends(get_db)):
+    return {"stock": alertas_stock(db), "mantenimiento": alertas_mantenimiento(db)}
 
 
 # ---------- Problema 5: partes comparables (y actualizan el P1) ----------
