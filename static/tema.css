@@ -304,3 +304,47 @@ main { max-width: 1260px; }
   .maqueta-base { width: 100%; }
   .rotulo-base { font-size: .6rem; }
 }
+
+
+/* ---------- «Del parte a la carretera en tres pasos»: ruta nocturna a sangre ----------
+   Antes era un bloque blanco enorme. Ahora el fondo es un mapa oscuro con curvas de nivel y una ruta ámbar que
+   se dibuja al bajar y pasa por cada paso. Las maquetas siguen siendo claras (contraste ≥ 13:1 en su interior). */
+.bloque-ruta { position: relative; isolation: isolate; padding-bottom: 88px; }
+.bloque-ruta::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  background:
+    radial-gradient(46% 38% at 88% 10%, rgb(240 181 58 / .20), transparent 70%),
+    radial-gradient(50% 34% at 8% 92%, rgb(240 181 58 / .13), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='480' viewBox='0 0 720 480'%3E%3Cg fill='none' stroke='rgb%28228%2C214%2C167%29' stroke-opacity='.10' stroke-width='1.2'%3E%0A%3Cpath d='M80 120c40-50 130-60 170-10s20 110-40 130-140 0-150-60c-4-22 4-42 20-60z'/%3E%3Cpath d='M60 120c50-70 160-80 210-12s30 140-50 164-170 0-182-76c-5-28 6-54 22-76z'/%3E%3Cpath d='M40 120c60-90 190-100 250-14s40 170-60 198-200 0-214-92c-6-34 8-66 24-92z'/%3E%3Cpath d='M20 120c70-110 220-120 290-16s50 200-70 232-230 0-246-108c-7-40 10-78 26-108z'/%3E%0A%3Cpath d='M500 330c30-40 100-48 130-8s16 88-32 104-112 0-120-48c-3-18 3-34 22-48z'/%3E%3Cpath d='M482 330c40-56 124-64 160-10s22 112-40 130-136 0-146-62c-4-22 4-42 26-58z'/%3E%3Cpath d='M462 330c50-72 150-80 192-12s28 138-48 158-160 0-172-76c-5-28 6-52 28-70z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 720px 480px,
+    linear-gradient(rgb(228 214 167 / .035) 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(180deg, var(--noche-2), var(--noche) 55%, var(--noche-2));
+}
+.bloque-ruta::after {   /* cinta de balizamiento al pie de la banda */
+  content: ""; position: absolute; bottom: 0; height: 10px; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  background: repeating-linear-gradient(-45deg, var(--baliza) 0 12px, var(--noche) 12px 24px);
+}
+.bloque-ruta .titulo-bloque { color: #fff; }
+.bloque-ruta .paso-num { color: var(--ambar); }
+.bloque-ruta .capitulo-texto h3 { color: #fff; }
+.bloque-ruta .capitulo-texto p { color: var(--arena-suave); }
+.bloque-ruta .maqueta { color: var(--texto); box-shadow: 0 34px 70px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(240 181 58 / .22); }
+/* La ruta: línea discontinua por el centro y una parada por cada paso */
+.bloque-ruta .historia { position: relative; }
+.bloque-ruta .historia::before {
+  content: ""; position: absolute; left: 50%; top: 18px; bottom: 18px; width: 0; margin-left: -1px;
+  border-left: 3px dashed rgb(240 181 58 / .6); transform-origin: top;
+}
+.bloque-ruta .capitulo { position: relative; }
+.bloque-ruta .capitulo::before {
+  content: ""; position: absolute; left: 50%; top: 56px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%;
+  background: var(--noche); border: 4px solid var(--ambar); box-shadow: 0 0 0 6px rgb(240 181 58 / .16), 0 0 26px rgb(240 181 58 / .55);
+}
+@media (max-width: 800px) {
+  .bloque-ruta .historia::before, .bloque-ruta .capitulo::before { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .bloque-ruta .historia::before { animation: dibujar-ruta linear both; animation-timeline: view(); animation-range: entry 30% cover 78%; }
+  }
+}
+@keyframes dibujar-ruta { from { transform: scaleY(0); } }
