@@ -236,10 +236,15 @@
 .bulto-1 { --x: -133px; }
 .bulto-2 { --x: -55px; }
 .bulto-3 { --x: 23px; }
-.lona {
-  display: none; width: 254px; height: 138px; margin: -69px 0 0 -127px;
-  background: #5c6b45; box-shadow: inset 0 0 0 2px rgb(0 0 0 / .25); transform-origin: right center;
-  transform: translate3d(-55px, -157px, 0) rotateX(90deg);
+/* Lona: una tapa con grosor (6 caras) que sobresale unos píxeles de la caja, así no «parpadea» al verla de canto
+   ni se mezcla con el borde de la caja (antes era un plano sin grosor pegado a la misma altura). Se despliega desde la cabina. */
+.lona { display: none; transform: translate3d(76px, -160px, 0); transform-origin: 0 0; }
+.lona > .tapa { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.tapa { --an: 262px; --al: 7px; --fo: 146px; --x: -131px; --y: 0px; --c: #5c6b45; }
+.tapa .s-ar {   /* correas que cruzan la lona */
+  background-image:
+    linear-gradient(90deg, transparent 0 20%, rgb(0 0 0 / .28) 20% 22.5%, transparent 22.5% 58%, rgb(0 0 0 / .28) 58% 60.5%, transparent 60.5%),
+    linear-gradient(rgb(255 255 255 / .16), rgb(255 255 255 / .16));
 }
 .eje   { transform: translate3d(var(--x), -26px, var(--z)); }
 .eje-1 { --x: -120px; --z: 68px; }
@@ -378,7 +383,7 @@
 }
 /* Sin opacity: animarla en un elemento 3D lo aplana. Las cajas caen desde fuera del escenario. */
 @keyframes caer { from { translate: 0 -760px 0; } }
-@keyframes cerrar-lona { from { transform: translate3d(-55px, -157px, 0) rotateX(90deg) scaleX(0); } }
+@keyframes cerrar-lona { from { transform: translate3d(76px, -160px, 0) scaleX(0); } }
 @keyframes arrancar    { to { translate: 1400px 0 0; } }
 @keyframes rodar       { to { transform: rotate(3000deg); } }
 @keyframes resaltar    { from { opacity: .3; } }
