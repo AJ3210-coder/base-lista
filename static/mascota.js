@@ -94,7 +94,16 @@
   let ultimoConsejo = "";
 
   const tam = () => raiz.getBoundingClientRect().width || 128;
-  const sueloY = () => window.innerHeight - tam() - 8;
+  // El «suelo» es el borde inferior de la ventana, o el de la barra de pestañas si en el móvil va abajo
+  function limiteInferior() {
+    const nav = document.querySelector(".pestanas");
+    if (nav) {
+      const r = nav.getBoundingClientRect();
+      if (r.height > 0 && r.top > window.innerHeight / 2) return r.top;
+    }
+    return window.innerHeight;
+  }
+  const sueloY = () => limiteInferior() - tam() - 6;
   const casaX = () => window.innerWidth - tam() - 24;
 
   function animar(nombre) {
@@ -176,15 +185,20 @@
   function puntoAncla() {
     const c = ancla.campo.getBoundingClientRect();
     const b = ancla.boton.getBoundingClientRect();
-    // de pie en la esquina inferior derecha del cuadro de texto, a la altura del botón
-    return [Math.min(c.right - tam() * 0.92, window.innerWidth - tam() - 8), b.bottom - tam() + 8];
+    const xs = Math.min(c.right - tam() * 0.92, window.innerWidth - tam() - 8);
+    // Si el botón es ancho (móvil) y quedaría debajo de ella, se sube al borde de arriba del cuadro
+    if (b.right > xs + tam() * 0.15) return [xs, c.top - tam() + 12];
+    // si no, de pie en la esquina inferior derecha del cuadro de texto, a la altura del botón
+    return [xs, b.bottom - tam() + 8];
   }
 
   function fijarAncla(nueva) {
     if (ancla) ancla.campo.classList.remove("con-mascota");
     ancla = nueva;
     // el cuadro deja sitio a la derecha para que el texto no quede debajo de ella
-    if (ancla) ancla.campo.classList.add("con-mascota");
+    if (ancla && ancla.boton.getBoundingClientRect().width < ancla.campo.getBoundingClientRect().width * 0.6) {
+      ancla.campo.classList.add("con-mascota");
+    }
   }
 
   function ancladaVisible() {
@@ -391,7 +405,7 @@
     addEventListener("resize", seguir);
 
     // Entrada: cruza andando, saluda y se va a su sitio
-    andarA(Math.min(window.innerWidth * 0.35, casaX()), sueloY()).then(() => {
+    andarA(Math.min(16, casaX()), sueloY()).then(() => {
       saludar();
       contarEstado();
       setTimeout(irASuSitio, 4000);
