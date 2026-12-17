@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="mascota.css">
   <link rel="stylesheet" href="login.css">
   <link rel="stylesheet" href="reponer.css">
+  <link rel="stylesheet" href="estado.css">
 </head>
 <body>
   <!-- Símbolos SVG reutilizables (iconos y logotipo) -->
@@ -525,17 +526,22 @@
   </main>
 
   <!-- Diálogo para cambiar el estado de un vehículo -->
-  <dialog id="dialogo-estado">
+  <dialog id="dialogo-estado" class="cambio-estado">
     <form id="form-estado" method="dialog">
-      <h2>Cambiar estado de <span id="dlg-matricula"></span></h2>
-      <label>Estado
-        <select id="dlg-estado">
-          <option value="disponible">Disponible</option>
-          <option value="limitado">Limitado</option>
-          <option value="taller">En taller</option>
-        </select>
-      </label>
-      <label>Nota<input id="dlg-nota" maxlength="300" placeholder="Opcional"></label>
+      <header class="est-cabecera">
+        <span class="est-icono"><svg aria-hidden="true"><use href="#i-flota"/></svg></span>
+        <div>
+          <p class="est-etiqueta">Estado del vehículo · ahora: <b id="dlg-actual"></b></p>
+          <h2>Cambiar estado de <span class="est-matricula" id="dlg-matricula"></span></h2>
+        </div>
+      </header>
+      <fieldset class="est-opciones">
+        <legend>¿En qué estado queda?</legend>
+        <label class="est-op disponible"><input type="radio" name="dlg-estado" value="disponible"><span class="est-cara"><i class="est-punto"></i><b>Disponible</b><small>Listo para salir</small></span></label>
+        <label class="est-op limitado"><input type="radio" name="dlg-estado" value="limitado"><span class="est-cara"><i class="est-punto"></i><b>Limitado</b><small>Sale con reservas</small></span></label>
+        <label class="est-op taller"><input type="radio" name="dlg-estado" value="taller"><span class="est-cara"><i class="est-punto"></i><b>En taller</b><small>No puede salir</small></span></label>
+      </fieldset>
+      <label>Nota<input id="dlg-nota" maxlength="300" placeholder="Opcional: qué ha pasado o qué falta"></label>
       <label>¿Quién lo actualiza?<input id="dlg-quien" required minlength="2" maxlength="60" autocomplete="name"></label>
       <div class="acciones">
         <button type="button" id="dlg-cancelar">Cancelar</button>
