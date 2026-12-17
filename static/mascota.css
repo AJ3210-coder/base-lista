@@ -1,0 +1,95 @@
+/* Mascota «Sargento Carga». Hojas de sprites de 12 fotogramas de 256 px, renderizadas en Blender. */
+.mascota {
+  --tam: 160px;
+  position: fixed; left: 0; top: 0; z-index: 40;
+  width: var(--tam); height: var(--tam);
+  transition-property: transform; transition-timing-function: linear;
+  pointer-events: none; /* solo la propia mascota recibe clics: nunca tapa la página */
+}
+.mascota-cuerpo {
+  all: unset; display: block; width: 100%; height: 100%;
+  cursor: grab; pointer-events: auto; border-radius: 50%; touch-action: none;
+}
+.mascota-cuerpo:focus-visible { outline: 3px solid var(--acento, #a14b0b); outline-offset: -6px; }
+
+.mascota-sprite {
+  display: block; width: 100%; height: 100%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--tam) * 12) var(--tam);
+  animation: mascota-fotogramas 1s steps(12) infinite;
+  filter: drop-shadow(0 6px 4px rgb(30 35 24 / .18));
+}
+.mascota.mira-izquierda .mascota-sprite { transform: scaleX(-1); }
+.mascota-sprite[data-anim="andar"]    { background-image: url("mascota/sargento-andar.webp"); }
+.mascota-sprite[data-anim="reposo"]   { background-image: url("mascota/sargento-reposo.webp"); }
+.mascota-sprite[data-anim="pensando"] { background-image: url("mascota/sargento-pensando.webp"); }
+.mascota-sprite[data-anim="contenta"] { background-image: url("mascota/sargento-contenta.webp"); }
+.mascota-sprite[data-anim="saludo"]   { background-image: url("mascota/sargento-saludo.webp"); }
+.mascota-sprite[data-anim="preocupada"] { background-image: url("mascota/sargento-preocupada.webp"); }
+@keyframes mascota-fotogramas {
+  from { background-position: 0 0; }
+  to   { background-position: calc(var(--tam) * -12) 0; }
+}
+
+.mascota.arrastrando { transition: none; }
+.mascota.arrastrando .mascota-cuerpo { cursor: grabbing; }
+
+/* Bocadillo */
+.mascota-bocadillo {
+  position: absolute; bottom: calc(100% - 6px); right: 18px;
+  width: max-content; max-width: min(280px, 70vw);
+  background: var(--superficie, #fbf9f3); color: var(--texto, #1e2318);
+  border: 2px solid var(--oliva, #2f3b24); border-radius: 12px;
+  padding: 10px 12px; box-shadow: var(--sombra, 0 6px 18px -10px rgb(30 35 24 / .35));
+  font: 500 .9rem/1.4 var(--letra, system-ui, sans-serif);
+  pointer-events: auto;
+}
+.mascota-bocadillo::after {
+  content: ""; position: absolute; right: 34px; bottom: -9px;
+  width: 14px; height: 14px; background: inherit;
+  border-right: 2px solid var(--oliva, #2f3b24); border-bottom: 2px solid var(--oliva, #2f3b24);
+  transform: rotate(45deg);
+}
+.mascota-bocadillo[hidden] { display: none; }
+.mascota.lado-izq .mascota-bocadillo { right: auto; left: 18px; }
+.mascota.lado-izq .mascota-bocadillo::after { right: auto; left: 34px; }
+.mascota-texto { margin: 0; }
+.mascota-atajos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mascota-atajos:empty { display: none; }
+.mascota-atajos button {
+  font: 600 .78rem var(--letra-rotulo, sans-serif); text-transform: uppercase; letter-spacing: .05em;
+  background: var(--oliva, #2f3b24); color: var(--arena, #e4d6a7);
+  border: 0; border-radius: var(--radio, 6px); padding: 8px 10px; min-height: 36px; cursor: pointer;
+}
+.mascota-atajos button:hover { background: var(--oliva-medio, #3d4d2c); }
+
+/* El cuadro de texto de la IA deja sitio a la mascota que se pone en su esquina */
+textarea.con-mascota { padding-right: 120px; }
+@media (max-width: 700px) { textarea.con-mascota { padding-right: 80px; } }
+
+/* Ocultar / mostrar */
+.mascota-ocultar {
+  position: absolute; top: 4px; right: 4px; pointer-events: auto;
+  width: 26px; height: 26px; border-radius: 50%; padding: 0;
+  border: 1px solid var(--borde, #d6d0bd); background: var(--superficie, #fbf9f3); color: var(--suave, #545a47);
+  font: 700 16px/1 var(--letra, sans-serif); cursor: pointer;
+  opacity: 0; transition: opacity .2s;
+}
+.mascota:hover .mascota-ocultar, .mascota:focus-within .mascota-ocultar { opacity: 1; }
+.mascota-mostrar {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40;
+  font: 600 .75rem var(--letra-rotulo, sans-serif); text-transform: uppercase; letter-spacing: .05em;
+  background: var(--superficie, #fbf9f3); color: var(--oliva, #2f3b24);
+  border: 1px solid var(--borde, #d6d0bd); border-radius: 999px; padding: 8px 12px; cursor: pointer;
+}
+
+/* Móvil: más pequeña */
+@media (max-width: 700px) {
+  .mascota { --tam: 104px; }
+  .mascota-bocadillo { max-width: 62vw; font-size: .85rem; }
+}
+/* Movimiento reducido: no anda ni se anima; se queda quieta en el primer fotograma */
+@media (prefers-reduced-motion: reduce) {
+  .mascota { transition: none; }
+  .mascota-sprite { animation: none !important; }
+}
