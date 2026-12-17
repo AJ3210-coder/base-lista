@@ -58,7 +58,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
    ![Plan de carga](docs/capturas/salida-plan.png)
 
 5. **Salidas:** historial de salidas preparadas, con botón para confirmar las que aún no se han cargado.
-6. **Inventario:** stock de cada material, mínimo, días restantes estimados y botón «Reponer», que suma al stock. Los días restantes salen del consumo de las salidas confirmadas del último mes (si no ha habido consumo, no se estima). Las filas bajo mínimo se resaltan.
+6. **Inventario:** stock de cada material, mínimo, días restantes estimados y botón «Reponer», que abre un diálogo con el stock actual, el mínimo, cuánto quedará, contador +/− y cantidades rápidas (+10, +50, +100, +500); el servidor es quien suma al stock. Los días restantes salen del consumo de las salidas confirmadas del último mes (si no ha habido consumo, no se estima). Las filas bajo mínimo se resaltan.
 
    ![Inventario](docs/capturas/inventario.png)
 
