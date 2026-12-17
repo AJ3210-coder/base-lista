@@ -161,7 +161,8 @@ const CLAVE_PUESTO = "base-lista-puesto";   // recuerda el último puesto (no la
 
 function mostrarClave(ver) {
   $("#login-clave").type = ver ? "text" : "password";
-  $("#ver-clave").textContent = ver ? "Ocultar" : "Mostrar";
+  $("#ver-clave-texto").textContent = ver ? "Ocultar" : "Mostrar";
+  $("#ojo-uso").setAttribute("href", ver ? "#i-ojo-no" : "#i-ojo");
   $("#ver-clave").setAttribute("aria-pressed", ver);
 }
 $("#ver-clave").addEventListener("click", () => {

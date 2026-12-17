@@ -81,11 +81,26 @@ dialog.login[open] { animation: login-entra .32s cubic-bezier(.2, .8, .2, 1); }
 .puesto input:focus-visible + .puesto-cara { outline: 3px solid var(--acento); outline-offset: 2px; }
 
 .login-cuerpo > label[for="login-clave"] { margin-top: 2px; }
-.login .campo-clave { position: relative; margin-top: 0; }
-.login .campo-clave input { padding-left: 38px; min-height: 46px; border-color: #a9a28a; }
-.login .campo-clave input:focus { border-color: var(--acento); }
-.icono-candado { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--suave); pointer-events: none; }
-.login .ver-clave { min-height: 46px; min-width: 92px; }
+/* Campo y botón «Mostrar» forman una sola pieza: el borde y el foco son de la caja entera */
+.login .campo-clave {
+  position: relative; display: flex; align-items: stretch; margin-top: 0; overflow: hidden;
+  border: 1px solid #a9a28a; border-radius: 10px; background: #fff;
+  transition: border-color .15s, box-shadow .15s;
+}
+.login .campo-clave:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgb(161 75 11 / .22); }
+.login .campo-clave input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 12px 0 40px; border: 0; border-radius: 0; background: transparent; outline: 0;
+}
+.icono-candado { position: absolute; left: 13px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--suave); pointer-events: none; }
+.login .ver-clave {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 112px; min-height: 48px; margin: 0;
+  padding: 0 14px; border: 0; border-left: 1px solid #cfc8b0; border-radius: 0; background: #f1ecdc; color: var(--oliva);
+  font: 700 .82rem var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase;
+}
+.login .ver-clave svg { width: 18px; height: 18px; }
+.login .ver-clave:hover { background: #e7e0c8; border-color: #cfc8b0; }
+.login .ver-clave:focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
+.login .ver-clave[aria-pressed="true"] { background: var(--oliva); color: var(--arena); }
 .login .aviso-mayus { margin: -4px 0 0; }
 .login .aviso { margin: 0; }
 .login .acciones { margin-top: 6px; justify-content: flex-end; }
