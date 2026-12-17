@@ -277,3 +277,30 @@ main { max-width: 1260px; }
   .barra-estado { display: none; }
   #vista-inicio .portada.con-fondo::after { background: linear-gradient(180deg, transparent 30%, rgb(18 24 14 / .75) 60%); }
 }
+
+/* ---------- Maqueta 3D de la base (vídeo con transparencia) ---------- */
+.maqueta-base { position: relative; margin: 0; width: min(640px, 112%); justify-self: center; }
+/* Resplandor bajo la isla para que no parezca recortada sobre el fondo */
+.maqueta-base::before {
+  content: ""; position: absolute; inset: 18% 6% 4%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(240 181 58 / .16), transparent);
+  filter: blur(8px);
+}
+.video-base {
+  display: block; width: 100%; height: auto; aspect-ratio: 832 / 480;
+  /* el borde inferior de la isla se funde con el fondo */
+  -webkit-mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 86%, transparent 100%);
+}
+.rotulo-base {
+  position: absolute; left: 50%; bottom: 2px; translate: -50% 0; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+  border: 1px solid rgb(240 181 58 / .35); border-radius: 999px; background: rgb(18 24 14 / .72);
+  color: var(--ambar); font: 600 .68rem var(--letra-datos); letter-spacing: .16em; text-transform: uppercase;
+}
+.rotulo-base::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7fd46b; box-shadow: 0 0 6px #7fd46b; }
+.maqueta-base.en-pausa .rotulo-base::before { background: var(--arena-suave, #b9ae8a); box-shadow: none; }
+@media (max-width: 700px) {
+  .maqueta-base { width: 100%; }
+  .rotulo-base { font-size: .6rem; }
+}

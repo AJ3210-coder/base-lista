@@ -3,6 +3,7 @@
 //  2. Barra de estado sobre la cabecera: sistema operativo, reloj local/UTC y vehículos listos.
 //  3. Código de sección sobre cada título (SEC-02 · FLOTA…).
 //  4. Entrada escalonada de paneles al hacer scroll.
+//  5. Maqueta 3D de la portada: vídeo con transparencia que solo se reproduce cuando se ve.
 // Con «reducir movimiento» todo se dibuja una vez y se queda quieto.
 (() => {
   const pocoMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -224,5 +225,37 @@
       el.classList.add("fx-entra");
       io.observe(el);
     });
+  }
+
+  // ---------- 5. Maqueta 3D de la portada ----------
+  // El vídeo es WebM con canal alfa. Safari no muestra la transparencia de WebM
+  // (pintaría un recuadro negro), así que allí, y con «reducir movimiento», se queda el póster.
+  const maqueta = document.querySelector(".maqueta-base");
+  const video = maqueta && maqueta.querySelector(".video-base");
+  if (video) {
+    const esSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+    const admiteAlfa = video.canPlayType('video/webm; codecs="vp09.00.10.08"') !== "" && !esSafari;
+    if (pocoMovimiento || !admiteAlfa) {
+      maqueta.classList.add("en-pausa");
+    } else {
+      let cargado = false;
+      const reproducir = () => {
+        if (!cargado) { video.src = video.dataset.src; cargado = true; }
+        video.play().catch(() => maqueta.classList.add("en-pausa"));
+      };
+      // Si el vídeo falla, se queda el póster: la portada sigue igual
+      video.addEventListener("error", () => maqueta.classList.add("en-pausa"));
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(([e]) => {
+          if (e.isIntersecting && !document.hidden) reproducir(); else if (cargado) video.pause();
+        }, { threshold: 0.15 }).observe(maqueta);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) video.pause();
+          else if (cargado && maqueta.getBoundingClientRect().bottom > 0) video.play().catch(() => {});
+        });
+      } else {
+        reproducir();
+      }
+    }
   }
 })();

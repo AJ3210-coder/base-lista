@@ -64,6 +64,8 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
 Diseño: identidad de logística militar (oliva, arena y balizamiento, sin armas ni combate), contraste WCAG AA comprobado, transiciones entre secciones y animaciones al hacer scroll solo si el sistema no pide reducir el movimiento, navegación abajo en el móvil y sin librerías externas. Al guardar aparece una escena 3D corta: con un parte, el camión entra marcha atrás al taller y se cierra la persiana; con una carga, las cajas suben al camión y sale. Si el servidor gratuito está arrancando o la IA no responde, la web lo explica y deja seguir a mano.
 
+En la portada se ve una maqueta 3D de la base hecha en Blender (`escena/base_bl01.blend`): un camión se carga y entra en el almacén, otro repone los palés, una grúa trae un vehículo averiado al taller y un helicóptero de transporte sobrevuela la base. Es un vídeo WebM de 40 s con fondo transparente (1,3 MB) que solo se reproduce mientras está a la vista; en Safari y con «reducir movimiento» se muestra una imagen fija. Las trayectorias las calcula `escena/sim_base.py`, que comprueba fotograma a fotograma que ningún vehículo atraviesa a otro.
+
 ## 3. Instalación
 
 Requisitos: Python 3.12.
