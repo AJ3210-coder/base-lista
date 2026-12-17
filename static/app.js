@@ -440,7 +440,8 @@ $("#tabla-vehiculos").addEventListener("click", (ev) => {
   if (!b) return;
   vehiculoEditando = b.dataset.id;
   $("#dlg-matricula").textContent = b.dataset.matricula;
-  $("#dlg-estado").value = b.dataset.estado;
+  $(`input[name="dlg-estado"][value="${b.dataset.estado}"]`).checked = true;
+  $("#dlg-actual").textContent = ESTADOS[b.dataset.estado] ?? b.dataset.estado;
   $("#dlg-nota").value = "";
   $("#dlg-quien").value = localStorage.getItem(CLAVE_FIRMA) ?? "";
   $("#dialogo-estado").showModal();
@@ -462,7 +463,7 @@ $("#form-estado").addEventListener("submit", async (ev) => {
     const v = await api(`/api/vehiculos/${vehiculoEditando}/estado`, {
       method: "PATCH",
       body: JSON.stringify({
-        estado: $("#dlg-estado").value,
+        estado: document.querySelector('input[name="dlg-estado"]:checked').value,
         nota: $("#dlg-nota").value,
         actualizado_por: $("#dlg-quien").value,
       }),
