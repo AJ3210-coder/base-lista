@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="inicio.css">
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="mascota.css">
+  <link rel="stylesheet" href="login.css">
 </head>
 <body>
   <!-- Símbolos SVG reutilizables (iconos y logotipo) -->
@@ -21,6 +22,8 @@
     <symbol id="i-salida" viewBox="0 0 24 24"><path d="M12 3c3.3 0 6 2.6 6 6 0 4.4-6 11-6 11S6 13.4 6 9c0-3.4 2.7-6 6-6z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.2" fill="currentColor"/></symbol>
     <symbol id="i-historial" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-caja" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 7.5 12 12l9-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-galon" viewBox="0 0 24 24"><path d="M5 9l7-5 7 5M5 15l7-5 7 5M5 21l7-5 7 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></symbol>
   </svg>
 
@@ -538,28 +541,53 @@
     </form>
   </dialog>
 
-  <!-- Inicio de sesión: un usuario por puesto. Las contraseñas solo las conoce el servidor. -->
-  <dialog id="dialogo-login" aria-labelledby="t-login">
-    <form id="form-login" method="dialog">
-      <h2 id="t-login">Iniciar sesión</h2>
-      <p class="ayuda">Flota, Partes, Salidas e Inventario son solo para el personal de la base.</p>
-      <label>Puesto
-        <select id="login-usuario" autocomplete="username">
-          <option value="jefatura">Jefatura</option>
-          <option value="taller">Taller</option>
-          <option value="almacen">Almacén</option>
-        </select>
-      </label>
-      <label for="login-clave">Contraseña</label>
-      <div class="campo-clave">
-        <input type="password" id="login-clave" required maxlength="200" autocomplete="current-password">
-        <button type="button" id="ver-clave" class="ver-clave" aria-pressed="false" aria-controls="login-clave">Mostrar</button>
-      </div>
-      <p id="aviso-mayus" class="aviso-mayus oculto">Bloq Mayús está activado</p>
-      <div id="aviso-login" class="aviso error oculto" role="alert"></div>
-      <div class="acciones">
-        <button type="button" id="login-cancelar">Cancelar</button>
-        <button type="submit" class="primario">Entrar</button>
+  <!-- Inicio de sesión: un usuario por puesto. Las contraseñas solo las conoce el servidor.
+       La mascota (hoja de sprites de mascota/) reacciona: saluda, piensa al comprobar, se alegra o se preocupa. -->
+  <dialog id="dialogo-login" class="login" aria-labelledby="t-login">
+    <form id="form-login" method="dialog" class="login-caja">
+      <aside class="login-lado">
+        <svg class="login-topo" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1">
+            <ellipse cx="300" cy="430" rx="60" ry="34"/><ellipse cx="300" cy="430" rx="110" ry="64"/>
+            <ellipse cx="300" cy="430" rx="165" ry="96"/><ellipse cx="300" cy="430" rx="225" ry="130"/>
+            <ellipse cx="300" cy="430" rx="290" ry="166"/><ellipse cx="300" cy="430" rx="360" ry="204"/>
+          </g>
+        </svg>
+        <p class="login-etiqueta">Puesto de mando</p>
+        <div class="login-bocadillo" aria-hidden="true"><p id="login-dicho">¡A sus órdenes! Identifícate para entrar a la base.</p></div>
+        <div class="login-hormiga" id="login-hormiga" data-anim="saludo" aria-hidden="true"></div>
+        <p class="login-firma" aria-hidden="true">Sargento Carga · portavoz de la base</p>
+      </aside>
+
+      <div class="login-cuerpo">
+        <div class="login-marca" aria-hidden="true"><svg><use href="#i-logo"/></svg><span>Base Lista</span></div>
+        <h2 id="t-login">Acceso al puesto</h2>
+        <p class="ayuda">Flota, Partes, Salidas e Inventario son solo para el personal de la base.</p>
+
+        <fieldset class="login-puestos">
+          <legend>Puesto</legend>
+          <label class="puesto"><input type="radio" name="login-puesto" value="jefatura" checked>
+            <span class="puesto-cara"><svg aria-hidden="true"><use href="#i-galon"/></svg>Jefatura</span></label>
+          <label class="puesto"><input type="radio" name="login-puesto" value="taller">
+            <span class="puesto-cara"><svg aria-hidden="true"><use href="#i-partes"/></svg>Taller</span></label>
+          <label class="puesto"><input type="radio" name="login-puesto" value="almacen">
+            <span class="puesto-cara"><svg aria-hidden="true"><use href="#i-caja"/></svg>Almacén</span></label>
+        </fieldset>
+
+        <label for="login-clave">Contraseña</label>
+        <div class="campo-clave">
+          <svg class="icono-candado" aria-hidden="true"><use href="#i-candado"/></svg>
+          <input type="password" id="login-clave" required maxlength="200" autocomplete="current-password" placeholder="Contraseña del puesto">
+          <button type="button" id="ver-clave" class="ver-clave" aria-pressed="false" aria-controls="login-clave">Mostrar</button>
+        </div>
+        <p id="aviso-mayus" class="aviso-mayus oculto">Bloq Mayús está activado</p>
+        <div id="aviso-login" class="aviso error oculto" role="alert"></div>
+
+        <div class="acciones">
+          <button type="button" id="login-cancelar">Cancelar</button>
+          <button type="submit" class="primario" id="login-entrar">Entrar</button>
+        </div>
+        <p class="login-pie">Sesión de 12 h · 5 intentos fallidos bloquean el acceso 5 minutos</p>
       </div>
     </form>
   </dialog>

@@ -81,6 +81,7 @@ uvicorn app.main:app --reload --env-file .env   # --env-file: así lee las clave
 Abrir http://localhost:8000. La primera vez se cargan solos los datos de prueba (inventados).
 **Inicio** se ve sin contraseña; para Flota, Partes, Nueva salida, Salidas e Inventario hay que entrar con un
 usuario por puesto (`jefatura`, `taller` o `almacen`) y su contraseña, que se pone en el `.env`.
+La pantalla de acceso lleva a Sargento Carga: saluda, piensa mientras se comprueba la clave, se alegra si es correcta y se preocupa si no (o si tienes Bloq Mayús activado).
 Sin clave de Gemini la app funciona igual, pero el paso «Interpretar con IA» pasa a modo manual.
 
 **Claves necesarias** (nunca en el repositorio):

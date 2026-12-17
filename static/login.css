@@ -1,0 +1,113 @@
+/* Base Lista · inicio de sesión «puesto de mando».
+   Se carga el último: solo afecta al diálogo #dialogo-login. Sargento Carga (hoja de 12 fotogramas de 256 px)
+   saluda al abrir, piensa al comprobar, se alegra si la clave es buena y se preocupa si no.
+   Contrastes: texto claro sobre --noche ≥ 12:1; texto oscuro sobre la superficie ≥ 13:1. Sin movimiento, queda quieta. */
+dialog.login {
+  padding: 0; width: min(840px, 94vw); max-height: 94svh; overflow: hidden; border: 1px solid rgb(240 181 58 / .35);
+  border-radius: 18px; background: var(--superficie); color: var(--texto);
+  box-shadow: 0 40px 90px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(18 24 14 / .5);
+}
+dialog.login::backdrop { background: radial-gradient(60% 60% at 50% 45%, rgb(36 48 32 / .78), rgb(10 14 8 / .9)); backdrop-filter: blur(5px); }
+dialog.login[open] { animation: login-entra .32s cubic-bezier(.2, .8, .2, 1); }
+@keyframes login-entra { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+.login-caja { display: grid; grid-template-columns: 5fr 6fr; gap: 0; min-height: 520px; }
+
+/* ----- Lado oscuro con la mascota ----- */
+.login-lado {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 8px; padding: 22px 18px 18px; color: var(--arena);
+  background:
+    radial-gradient(70% 55% at 50% 62%, rgb(240 181 58 / .3), transparent 72%),
+    linear-gradient(170deg, #2a3820 0%, var(--noche-2) 48%, var(--noche) 100%);
+}
+.login-lado::before {  /* cinta de balizamiento arriba */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 8px;
+  background: repeating-linear-gradient(-45deg, var(--baliza) 0 12px, var(--noche) 12px 24px);
+}
+.login-topo { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--arena); opacity: .1; pointer-events: none; }
+.login-etiqueta {
+  position: absolute; top: 26px; left: 20px; margin: 0; font: 700 .7rem var(--letra-datos); letter-spacing: .22em;
+  text-transform: uppercase; color: var(--ambar);
+}
+.login-bocadillo {
+  position: relative; z-index: 1; margin-bottom: 14px; align-self: stretch; max-width: 290px; margin-inline: auto;
+  background: var(--superficie); color: var(--texto); border: 2px solid var(--oliva); border-radius: 14px;
+  padding: 11px 14px; box-shadow: 4px 4px 0 var(--ambar); font: 600 .95rem/1.4 var(--letra);
+}
+.login-bocadillo p { margin: 0; }
+.login-bocadillo::after {
+  content: ""; position: absolute; left: 50%; bottom: -10px; width: 16px; height: 16px; margin-left: -8px;
+  background: var(--superficie); border-right: 2px solid var(--oliva); border-bottom: 2px solid var(--oliva); transform: rotate(45deg);
+}
+.login-bocadillo.cambia { animation: login-habla .3s ease-out; }
+@keyframes login-habla { from { transform: scale(.94); opacity: .4; } }
+
+.login-hormiga {
+  --t: 270px; position: relative; z-index: 1; width: var(--t); height: var(--t); flex: none;
+  background-repeat: no-repeat; background-size: calc(var(--t) * 12) var(--t);
+  animation: login-fotogramas var(--dur, 1.2s) steps(12) infinite;
+  filter: brightness(1.12) drop-shadow(0 14px 14px rgb(0 0 0 / .5));
+}
+.login-hormiga[data-anim="saludo"]     { background-image: url("mascota/sargento-saludo.webp");     --dur: 1.2s; }
+.login-hormiga[data-anim="reposo"]     { background-image: url("mascota/sargento-reposo.webp");     --dur: 1.5s; }
+.login-hormiga[data-anim="pensando"]   { background-image: url("mascota/sargento-pensando.webp");   --dur: 1.2s; }
+.login-hormiga[data-anim="contenta"]   { background-image: url("mascota/sargento-contenta.webp");   --dur: 1s; }
+.login-hormiga[data-anim="preocupada"] { background-image: url("mascota/sargento-preocupada.webp"); --dur: 1.5s; }
+@keyframes login-fotogramas { from { background-position: 0 0; } to { background-position: calc(var(--t) * -12) 0; } }
+.login-firma { position: relative; z-index: 1; margin: 0; font: 500 .68rem var(--letra-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--arena-suave); }
+
+/* ----- Lado del formulario ----- */
+.login-cuerpo { display: flex; flex-direction: column; gap: 12px; padding: 30px 34px 22px; min-width: 0; overflow-y: auto; }
+.login-marca { display: flex; align-items: center; gap: 9px; font: 700 .78rem var(--letra-datos); letter-spacing: .2em; text-transform: uppercase; color: var(--oliva); }
+.login-marca svg { width: 26px; height: 26px; padding: 4px; border-radius: 7px; background: var(--noche); color: var(--baliza); }
+.login-cuerpo h2 { margin: 2px 0 0; font: 400 2rem/1.1 var(--letra-plantilla); letter-spacing: .06em; text-transform: uppercase; }
+.login-cuerpo .ayuda { margin: 0 0 4px; color: var(--suave); font-size: .92rem; }
+
+.login-puestos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; padding: 0; margin: 2px 0 4px; min-width: 0; }
+.login-puestos legend { padding: 0; margin-bottom: 6px; font-size: .85rem; font-weight: 600; color: var(--suave); }
+.puesto { position: relative; display: block; cursor: pointer; }
+.puesto input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.puesto .puesto-cara {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 10px;
+  border: 2px solid var(--borde); background: #fff; color: var(--texto);
+  font: 700 .82rem var(--letra-rotulo); letter-spacing: .06em; text-transform: uppercase;
+  transition: border-color .15s, background .15s, transform .15s, box-shadow .15s;
+}
+.puesto .puesto-cara svg { width: 26px; height: 26px; color: var(--oliva-medio); }
+.puesto:hover .cara { border-color: var(--oliva-medio); }
+.puesto input:checked + .puesto-cara { border-color: var(--acento); background: #fff4e6; box-shadow: 0 6px 16px -10px rgb(161 75 11 / .8); }
+.puesto input:checked + .puesto-cara svg { color: var(--acento); }
+.puesto input:focus-visible + .puesto-cara { outline: 3px solid var(--acento); outline-offset: 2px; }
+
+.login-cuerpo > label[for="login-clave"] { margin-top: 2px; }
+.login .campo-clave { position: relative; margin-top: 0; }
+.login .campo-clave input { padding-left: 38px; min-height: 46px; border-color: #a9a28a; }
+.login .campo-clave input:focus { border-color: var(--acento); }
+.icono-candado { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--suave); pointer-events: none; }
+.login .ver-clave { min-height: 46px; min-width: 92px; }
+.login .aviso-mayus { margin: -4px 0 0; }
+.login .aviso { margin: 0; }
+.login .acciones { margin-top: 6px; justify-content: flex-end; }
+.login .acciones button { min-height: 46px; }
+.login .primario { min-width: 140px; }
+.login-pie { margin: 2px 0 0; font: 400 .72rem/1.4 var(--letra-datos); color: var(--suave); letter-spacing: .02em; }
+.login-cuerpo.sacude { animation: login-sacude .4s; }
+@keyframes login-sacude { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* ----- Móvil: la mascota pasa a una franja arriba ----- */
+@media (max-width: 680px) {
+  dialog.login { width: min(480px, 94vw); }
+  .login-caja { grid-template-columns: 1fr; min-height: 0; }
+  .login-lado { flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 4px; padding: 30px 14px 6px; min-height: 150px; }
+  .login-etiqueta, .login-firma { display: none; }
+  .login-hormiga { --t: 124px; order: -1; }
+  .login-bocadillo { margin: 0 0 20px; max-width: none; flex: 1; font-size: .85rem; }
+  .login-bocadillo::after { left: -9px; bottom: 16px; margin: 0; transform: rotate(135deg); }
+  .login-cuerpo { padding: 18px 18px 16px; }
+  .login-cuerpo h2 { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.login[open], .login-bocadillo.cambia, .login-cuerpo.sacude { animation: none; }
+  .login-hormiga { animation: none; }
+}

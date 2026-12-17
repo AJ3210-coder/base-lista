@@ -169,18 +169,62 @@ $("#ver-clave").addEventListener("click", () => {
   $("#login-clave").focus();
 });
 // Un fallo típico al teclear la contraseña: avisar si Bloq Mayús está activado
-$("#login-clave").addEventListener("keyup", (ev) =>
-  $("#aviso-mayus").classList.toggle("oculto", !ev.getModifierState?.("CapsLock")));
+$("#login-clave").addEventListener("keyup", (ev) => {
+  const mayus = !!ev.getModifierState?.("CapsLock");
+  const estabaAviso = !$("#aviso-mayus").classList.contains("oculto");
+  $("#aviso-mayus").classList.toggle("oculto", !mayus);
+  if (mayus && !estabaAviso) hormigaDice("¡Ojo! Tienes Bloq Mayús activado.", "preocupada");
+  if (!mayus && estabaAviso) hormigaDice("Mucho mejor. Sigue cuando quieras.", "reposo");
+});
+
+// ---------- Mascota del login: Sargento Carga reacciona a lo que haces ----------
+const DURACION_ANIM = { saludo: 1200, contenta: 1000 };   // animaciones que se hacen una vez y vuelven a reposo
+const DICHO_PUESTO = {
+  jefatura: "Jefatura: desde aquí se ve toda la base de un vistazo.",
+  taller: "Taller: ¿qué vehículo toca revisar hoy?",
+  almacen: "Almacén: aquí se cuenta cada caja.",
+};
+let hormigaTemporizador = null;
+function hormigaDice(texto, animacion, vuelveA = "reposo") {
+  const hormiga = $("#login-hormiga"), boc = $("#login-dicho").parentElement;
+  clearTimeout(hormigaTemporizador);
+  if (texto) {
+    $("#login-dicho").textContent = texto;   // textContent: nunca HTML
+    boc.classList.remove("cambia"); void boc.offsetWidth; boc.classList.add("cambia");
+  }
+  hormiga.dataset.anim = animacion;
+  if (DURACION_ANIM[animacion]) {
+    hormigaTemporizador = setTimeout(() => { hormiga.dataset.anim = vuelveA; }, DURACION_ANIM[animacion]);
+  }
+}
+const puestoLogin = () => document.querySelector('input[name="login-puesto"]:checked').value;
+function ponerPuesto(valor) {
+  const radio = document.querySelector(`input[name="login-puesto"][value="${valor}"]`)
+    || document.querySelector('input[name="login-puesto"][value="jefatura"]');
+  radio.checked = true;
+}
+document.querySelectorAll('input[name="login-puesto"]').forEach((r) =>
+  r.addEventListener("change", () => hormigaDice(DICHO_PUESTO[r.value], "contenta")));
+$("#login-clave").addEventListener("input", () => {
+  // Escribir de nuevo borra el aviso de error anterior y la mascota se tranquiliza
+  if (!$("#aviso-login").classList.contains("oculto")) {
+    $("#aviso-login").classList.add("oculto");
+    hormigaDice("Sigue, sigue. Te estoy mirando.", "reposo");
+  }
+});
+$("#dialogo-login").addEventListener("close", () => clearTimeout(hormigaTemporizador));
 
 function pedirLogin(vista) {
   vistaTrasLogin = vista;
   if ($("#dialogo-login").open) return;
   $("#aviso-login").classList.add("oculto");
   $("#login-clave").value = "";
-  $("#login-usuario").value = localStorage.getItem(CLAVE_PUESTO) || "jefatura";
+  ponerPuesto(localStorage.getItem(CLAVE_PUESTO) || "jefatura");
   mostrarClave(false);
   $("#aviso-mayus").classList.add("oculto");
+  $("#login-entrar").disabled = false;
   $("#dialogo-login").showModal();
+  hormigaDice("¡A sus órdenes! Identifícate para entrar a la base.", "saludo");
   $("#login-clave").focus();
 }
 
@@ -203,20 +247,31 @@ async function comprobarSesion() {
 
 $("#form-login").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  const puesto = puestoLogin();
+  $("#login-entrar").disabled = true;
+  hormigaDice("Comprobando tus credenciales…", "pensando");
   try {
     const r = await api("/api/login", {
       method: "POST",
-      body: JSON.stringify({ usuario: $("#login-usuario").value, clave: $("#login-clave").value }),
+      body: JSON.stringify({ usuario: puesto, clave: $("#login-clave").value }),
     });
     usuario = r.usuario;
-    localStorage.setItem(CLAVE_PUESTO, $("#login-usuario").value);
+    localStorage.setItem(CLAVE_PUESTO, puesto);
+    hormigaDice(`¡Adelante, ${NOMBRES_USUARIO[usuario]}! La base está lista.`, "contenta");
+    // Un instante para ver a la mascota celebrar (sin movimiento reducido, entra directamente)
+    if (!pocoMovimiento) await new Promise((fin) => setTimeout(fin, 900));
     $("#dialogo-login").close();
     alEntrar();
     notificar(`Sesión iniciada: ${NOMBRES_USUARIO[usuario]}`);
     if (vistaTrasLogin) mostrarVista(vistaTrasLogin);
   } catch (e) {
     avisoEn($("#aviso-login"), "error", e.message);
+    hormigaDice("Esa clave no es. Revísala e inténtalo otra vez.", "preocupada");
+    const cuerpo = document.querySelector(".login-cuerpo");
+    cuerpo.classList.remove("sacude"); void cuerpo.offsetWidth; cuerpo.classList.add("sacude");
     $("#login-clave").select();
+  } finally {
+    $("#login-entrar").disabled = false;
   }
 });
 $("#login-cancelar").addEventListener("click", () => $("#dialogo-login").close());
