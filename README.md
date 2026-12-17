@@ -44,7 +44,7 @@ mano, una pizarra en el taller y un inventario que se revisa una vez al mes.
 
 ![Pantalla de inicio](docs/capturas/inicio.png)
 
-1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo. Al bajar, un palé en 3D gira, las tarjetas «antes / con Base Lista» se dan la vuelta y, al final, un camión 3D se carga y sale a la carretera (todo con CSS, sin librerías).
+1. **Inicio:** qué es Base Lista, para quién es (jefatura, taller y almacén), cómo funciona en tres pasos y cifras de la flota en vivo. Arriba, una maqueta 3D animada de la base; al bajar, las tarjetas «antes / con Base Lista» se dan la vuelta y, al final, un camión 3D se carga y sale a la carretera (todo con CSS, sin librerías).
 2. **Flota:** resumen por estado (pulsar una tarjeta filtra la tabla), buscador de matrícula, filtros por estado y tipo, y cambio de estado de cada vehículo. Los estados con más de 3 días sin actualizar se marcan como «revisar». Arriba, una barra con el reparto de la flota y el bloque de **alertas** de mantenimiento y de stock: al pulsar una alerta se ve ese vehículo o el inventario. Su contador también aparece en la cabecera.
 
    ![Panel de flota](docs/capturas/flota.png)
