@@ -61,6 +61,12 @@ def test_el_servidor_aplica_la_regla_aunque_le_manden_otra_cosa(client):
     assert r.json()["parte"]["estado_resultante"] == "taller"
 
 
+def test_direccion_es_un_sistema_valido(client):
+    assert "direccion" in client.get("/api/partes/opciones").json()["sistemas"]
+    r = client.post("/api/partes", json=_parte(sistema="direccion", sintoma="Holgura en la dirección"))
+    assert r.status_code == 201 and r.json()["parte"]["sistema"] == "direccion"
+
+
 def test_matricula_inexistente(client):
     r = client.post("/api/partes", json=_parte(matricula="BL-999"))
     assert r.status_code == 404
