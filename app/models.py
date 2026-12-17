@@ -14,6 +14,11 @@ def ahora() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def como_utc(fecha: datetime) -> datetime:
+    # SQLite devuelve fechas sin zona horaria; las tratamos como UTC.
+    return fecha if fecha.tzinfo else fecha.replace(tzinfo=timezone.utc)
+
+
 class Vehiculo(Base):
     __tablename__ = "vehiculos"
 

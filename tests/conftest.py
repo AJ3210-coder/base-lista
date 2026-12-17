@@ -3,7 +3,8 @@ import tempfile
 
 # La BD de tests se crea en un archivo temporal ANTES de importar la app.
 _tmp = tempfile.mkdtemp()
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+# Con TEST_DATABASE_URL (p. ej. una PostgreSQL de prueba) los tests corren ahí; si no, en SQLite.
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{_tmp}/test.db"
 # Los tests nunca llaman a la IA real.
 os.environ.pop("GEMINI_API_KEY", None)
 # Contraseñas solo para los tests (en la app real vienen del .env o del panel de Render).
