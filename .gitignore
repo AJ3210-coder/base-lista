@@ -17,3 +17,7 @@ escena/*.mp4
 escena/*.webm
 escena/*.png
 *.blend1
+
+# Herramientas de diseño locales y copias de trabajo de Blender
+.impeccable/
+*_copia.blend
