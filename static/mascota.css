@@ -78,10 +78,12 @@ textarea.con-mascota { padding-right: 120px; }
 .mascota:hover .mascota-ocultar, .mascota:focus-within .mascota-ocultar { opacity: 1; }
 .mascota-mostrar {
   position: fixed; right: 16px; bottom: 16px; z-index: 40;
-  font: 600 .75rem var(--letra-rotulo, sans-serif); text-transform: uppercase; letter-spacing: .05em;
-  background: var(--superficie, #fbf9f3); color: var(--oliva, #2f3b24);
-  border: 1px solid var(--borde, #d6d0bd); border-radius: 999px; padding: 8px 12px; cursor: pointer;
+  font: 700 .8rem var(--letra-rotulo, sans-serif); text-transform: uppercase; letter-spacing: .06em;
+  background: #f0b53a; color: #1d2415;
+  border: 2px solid #1d2415; border-radius: 999px; padding: 10px 16px; cursor: pointer;
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / .6);
 }
+.mascota-mostrar:hover { background: #ffc94d; }
 
 /* Móvil: más pequeña */
 @media (max-width: 700px) {
