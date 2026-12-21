@@ -57,8 +57,11 @@
   const BOTONES_IA = { "btn-interpretar-parte": "#aviso-parte", "btn-interpretar": "#aviso-ia" };
 
   const pocoMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-  const guardar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+  // Si se oculta, solo es para esta visita (sessionStorage): al volver a la web la mascota reaparece.
+  // Antes se guardaba para siempre y quien la ocultaba sin querer ya no la veía nunca más.
+  try { localStorage.removeItem("mascota-oculta"); } catch { /* sin almacenamiento */ }
+  const leer = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+  const guardar = (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 
   // ---------- Elementos ----------
   const raiz = document.createElement("div");
@@ -75,7 +78,8 @@
   const mostrarBtn = document.createElement("button");
   mostrarBtn.type = "button";
   mostrarBtn.className = "mascota-mostrar";
-  mostrarBtn.textContent = "Mostrar mascota";
+  mostrarBtn.textContent = "Llamar a Sargento Carga";
+  mostrarBtn.title = "Volver a mostrar a la mascota";
 
   const sprite = raiz.querySelector(".mascota-sprite");
   const bocadillo = raiz.querySelector(".mascota-bocadillo");
