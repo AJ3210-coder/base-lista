@@ -393,7 +393,6 @@
 
     activarArrastre(raiz.querySelector(".mascota-cuerpo"));
     raiz.querySelector(".mascota-ocultar").addEventListener("click", ocultar);
-    mostrarBtn.addEventListener("click", mostrar);
 
     for (const [id, aviso] of Object.entries(BOTONES_IA)) {
       const b = document.getElementById(id);
@@ -416,6 +415,8 @@
     });
   }
 
+  // El botón «Llamar» necesita su clic desde el principio: si la página arranca con la mascota oculta, arrancar() aún no ha corrido
+  mostrarBtn.addEventListener("click", mostrar);
   if (leer("mascota-oculta")) document.body.append(mostrarBtn);
   else arrancar();
 })();
