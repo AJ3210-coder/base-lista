@@ -1,14 +1,14 @@
 /* Diálogo «Cambiar estado»: tres tarjetas de color en vez de un desplegable */
-.cambio-estado { width: min(480px, 94vw); padding: 0; overflow-x: hidden; border-top: 5px solid #e0b232; box-shadow: 0 40px 90px -30px rgb(0 0 0 / .7); }
-.cambio-estado::backdrop { background: rgb(18 24 14 / .72); backdrop-filter: blur(3px); }
-.cambio-estado form { padding: 22px 24px 24px; gap: 14px; min-width: 0; box-sizing: border-box; }
+.dlg-cambiar-estado { width: min(480px, 94vw); padding: 0; overflow-x: hidden; border-top: 5px solid #e0b232; box-shadow: 0 40px 90px -30px rgb(0 0 0 / .7); }
+.dlg-cambiar-estado::backdrop { background: rgb(18 24 14 / .72); backdrop-filter: blur(3px); }
+.dlg-cambiar-estado form { padding: 22px 24px 24px; gap: 14px; min-width: 0; box-sizing: border-box; }
 .est-cabecera { display: flex; align-items: center; gap: 14px; }
 .est-icono { flex: none; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center; background: #2f3b24; color: #f0b53a; box-shadow: inset 0 0 0 2px rgb(240 181 58 / .35); }
 .est-icono svg { width: 28px; height: 28px; }
 .est-cabecera > div { min-width: 0; }
 .est-etiqueta { margin: 0 0 2px; font: 700 .7rem var(--letra-datos, monospace); letter-spacing: .12em; text-transform: uppercase; color: #a14b0b; }
 .est-etiqueta b { color: #1d2415; }
-.cambio-estado h2 { display: block; font-family: var(--letra-plantilla, inherit); font-weight: 400; letter-spacing: .03em; font-size: 1.45rem; line-height: 1.15; }
+.dlg-cambiar-estado h2 { display: block; font-family: var(--letra-plantilla, inherit); font-weight: 400; letter-spacing: .03em; font-size: 1.45rem; line-height: 1.15; }
 .est-matricula { display: inline-block; font-family: var(--letra-datos, monospace); font-weight: 700; font-size: .9em; background: #f0b53a; color: #1d2415; padding: 0 9px; border-radius: 6px; border: 2px solid #1d2415; letter-spacing: .06em; }
 .est-opciones { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .est-opciones legend { padding: 0; margin-bottom: 8px; font-size: .85rem; font-weight: 600; color: var(--suave, #5c5a45); }
@@ -25,6 +25,6 @@
 .est-op input:checked + .est-cara { border-color: var(--c); background: var(--f); box-shadow: 0 8px 20px -10px var(--c); }
 .est-op input:checked + .est-cara::after { content: "✓"; position: absolute; top: 8px; right: 10px; font-weight: 800; color: var(--c); }
 .est-op input:focus-visible + .est-cara { outline: 3px solid #a14b0b; outline-offset: 2px; }
-.cambio-estado .acciones button { min-height: 46px; }
+.dlg-cambiar-estado .acciones button { min-height: 46px; }
 @media (max-width: 440px) { .est-opciones { grid-template-columns: 1fr; } .est-cara { grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; } .est-cara small { grid-column: 2; } .est-punto { grid-row: span 2; margin: 0; } }
 @media (prefers-reduced-motion: reduce) { .est-cara { transition: none; } .est-op:hover .est-cara { transform: none; } }
