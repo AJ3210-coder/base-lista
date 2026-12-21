@@ -46,6 +46,15 @@ async def exigir_sesion(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def revalidar_web(request: Request, call_next):
+    """La web (HTML, CSS, JS) se revalida siempre: así Chrome no se queda con una versión antigua tras un despliegue."""
+    respuesta = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        respuesta.headers["Cache-Control"] = "no-cache"
+    return respuesta
+
+
 class Credenciales(BaseModel):
     usuario: str = Field(..., max_length=20)
     clave: str = Field(..., max_length=200)

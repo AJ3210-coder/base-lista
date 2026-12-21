@@ -49,3 +49,9 @@ def test_calcular_y_guardar_salida(client):
 def test_la_web_se_sirve(client):
     r = client.get("/")
     assert r.status_code == 200 and "Base Lista" in r.text
+
+
+def test_la_web_se_revalida_siempre(anonimo):
+    """Las páginas y los scripts llevan Cache-Control: no-cache para que los navegadores no usen versiones viejas."""
+    for ruta in ("/", "/app.js", "/mascota.js"):
+        assert anonimo.get(ruta).headers["cache-control"] == "no-cache"
